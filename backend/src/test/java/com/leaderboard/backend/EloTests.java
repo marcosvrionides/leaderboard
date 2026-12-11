@@ -69,6 +69,42 @@ class EloTests {
         assertEquals(0, s.get(1).matchWins());
     }
 
+    // A beats B narrowly twice; C thrashes D once. B ends with more games than
+    // anyone, A with the most match wins, C with the highest single-match Elo gain.
+    private static final List<Match> RANKING_SCENARIO = List.of(
+            match(1, 1, "A", 5, "B", 4),
+            match(2, 2, "A", 5, "B", 4),
+            match(3, 3, "C", 7, "D", 0));
+
+    private static List<String> order(RankBy rankBy) {
+        return Elo.standings(RANKING_SCENARIO, rankBy).stream().map(Elo.Standing::player).toList();
+    }
+
+    @Test
+    void standingsCanBeRankedByMatchWins() {
+        assertEquals(List.of("A", "C", "B", "D"), order(RankBy.MATCH_WINS));
+    }
+
+    @Test
+    void standingsCanBeRankedByGameWins() {
+        assertEquals(List.of("A", "B", "C", "D"), order(RankBy.GAME_WINS));
+        Elo.Standing b = Elo.standings(RANKING_SCENARIO, RankBy.GAME_WINS).get(1);
+        assertEquals(8, b.gameWins());
+    }
+
+    @Test
+    void boardSummaryLeaderFollowsTheBoardsRanking() {
+        Leaderboard pool = new Leaderboard();
+        pool.setName("Pool");
+        pool.setRankBy(RankBy.GAME_WINS);
+        BoardSummary summary = BoardSummary.of(pool, List.of(
+                match(1, 1, "A", 1, "B", 0),
+                match(2, 2, "B", 6, "C", 5)));
+        assertEquals("B", summary.leader());
+        assertEquals(6L, summary.leaderScore());
+        assertEquals(RankBy.GAME_WINS, summary.rankBy());
+    }
+
     @Test
     void namesDifferingOnlyInCapitalsAreOnePlayer() {
         List<Elo.Standing> s = Elo.standings(List.of(
@@ -87,11 +123,11 @@ class EloTests {
         BoardSummary summary = BoardSummary.of(pool, List.of(
                 match(1, 100, "A", 3, "B", 1),
                 match(2, 250, "A", 3, "C", 0)));
-        assertEquals(new BoardSummary("Pool", 1, 2, 3, 250L, "A", 1031L, false), summary);
+        assertEquals(new BoardSummary("Pool", 1, 2, 3, 250L, "A", 1031L, 1031L, RankBy.ELO, false), summary);
 
         Leaderboard empty = new Leaderboard();
         empty.setName("Empty");
-        assertEquals(new BoardSummary("Empty", 1, 0, 0, null, null, null, false), BoardSummary.of(empty, List.of()));
+        assertEquals(new BoardSummary("Empty", 1, 0, 0, null, null, null, null, RankBy.ELO, false), BoardSummary.of(empty, List.of()));
     }
 
     @Test
@@ -104,11 +140,11 @@ class EloTests {
         current.setSeason(2);
 
         BoardSummary summary = BoardSummary.of(pool, List.of(old, current));
-        assertEquals(new BoardSummary("Pool", 2, 1, 2, 200L, "C", 1016L, false), summary);
+        assertEquals(new BoardSummary("Pool", 2, 1, 2, 200L, "C", 1016L, 1016L, RankBy.ELO, false), summary);
 
         Match newSeasonOnly = match(3, 300, "A", 1, "B", 1);
         pool.setCurrentSeason(3);
-        assertEquals(new BoardSummary("Pool", 3, 0, 0, 300L, null, null, false),
+        assertEquals(new BoardSummary("Pool", 3, 0, 0, 300L, null, null, null, RankBy.ELO, false),
                 BoardSummary.of(pool, List.of(old, current, newSeasonOnly)));
     }
 }

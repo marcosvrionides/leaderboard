@@ -211,6 +211,10 @@
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
+.tv-unit {
+	font-size: 0.4em;
+	opacity: 0.6;
+}
 .tv-more {
 	margin: 0;
 	font-size: max(12px, calc(var(--row) * 1.8));

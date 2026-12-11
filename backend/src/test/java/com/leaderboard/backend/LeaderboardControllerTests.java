@@ -85,4 +85,35 @@ class LeaderboardControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unlisted", is(false)));
     }
+
+    @Test
+    void boardsAreRankedByEloUntilChanged() throws Exception {
+        mvc.perform(get("/api/leaderboards/Secret"))
+                .andExpect(jsonPath("$.rankBy", is("elo")));
+    }
+
+    @Test
+    void changingTheRankingNeedsThePassword() throws Exception {
+        mvc.perform(put("/api/leaderboards/Secret/ranking")
+                        .header("X-Leaderboard-Password", "wrong")
+                        .contentType("application/json").content("{\"rankBy\":\"matchWins\"}"))
+                .andExpect(status().isForbidden());
+        verify(boards, never()).save(any());
+
+        mvc.perform(put("/api/leaderboards/Secret/ranking")
+                        .header("X-Leaderboard-Password", "pass1234")
+                        .contentType("application/json").content("{\"rankBy\":\"gameWins\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankBy", is("gameWins")));
+    }
+
+    @Test
+    void unknownRankingsAreRejected() throws Exception {
+        mvc.perform(put("/api/leaderboards/Secret/ranking")
+                        .header("X-Leaderboard-Password", "pass1234")
+                        .contentType("application/json").content("{\"rankBy\":\"height\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("elo, matchWins or gameWins")));
+        verify(boards, never()).save(any());
+    }
 }

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Modal, { PasswordField } from "../Modal/Modal";
 import { apiFetch, seg } from "../api";
-import { plural } from "../stats";
+import { plural, scoreText } from "../stats";
 import { seasonLabel } from "../seasons";
 import useBoardPassword from "../useBoardPassword";
 
@@ -40,7 +40,7 @@ export const SeasonPicker = ({ currentSeason, selected, onSelect }) => {
 	);
 };
 
-export const PastChampions = ({ champions, onSelect }) => (
+export const PastChampions = ({ champions, onSelect, rankBy }) => (
 	<div className="champions-list">
 		{champions.map((c) => (
 			<button
@@ -61,7 +61,7 @@ export const PastChampions = ({ champions, onSelect }) => (
 					</span>
 				</span>
 				<span className="champion-stats">
-					<strong>{Math.round(c.rating)}</strong>
+					<strong>{scoreText(rankBy, c)}</strong>
 					<span>{plural(c.matchCount, "match", "matches")}</span>
 				</span>
 			</button>
@@ -73,6 +73,7 @@ export const StartSeasonModal = ({
 	board,
 	currentSeason,
 	leader,
+	rankBy,
 	onClose,
 	onStarted,
 }) => {
@@ -112,7 +113,7 @@ export const StartSeasonModal = ({
 							Season {currentSeason} champion
 						</div>
 						<div className="modal-summary-text">
-							🏆 {leader.player} · {Math.round(leader.elo)} Elo
+							🏆 {leader.player} · {scoreText(rankBy, leader)}
 						</div>
 					</div>
 				)}

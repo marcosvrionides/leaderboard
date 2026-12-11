@@ -17,18 +17,22 @@ export const seasonLabel = (selection) =>
 /**
  * Winners of every finished season (those before `currentSeason` that had
  * games), newest first: [{ season, champion, rating, matchCount, from, to }].
+ * The champion is whoever topped that season by the board's `rankBy`.
  */
-export const pastChampions = (matches, currentSeason) => {
+export const pastChampions = (matches, currentSeason, rankBy) => {
 	const result = [];
 	for (let season = currentSeason - 1; season >= 1; season--) {
 		const seasonMatches = filterBySeason(matches || [], season);
 		if (seasonMatches.length === 0) continue;
-		const { rankings } = computeStandings(seasonMatches);
+		const { rankings } = computeStandings(seasonMatches, rankBy);
 		const times = seasonMatches.map((m) => m.timestamp);
 		result.push({
 			season,
 			champion: rankings[0].player,
 			rating: rankings[0].elo,
+			elo: rankings[0].elo,
+			matchWins: rankings[0].matchWins,
+			gameWins: rankings[0].gameWins,
 			matchCount: seasonMatches.length,
 			from: Math.min(...times),
 			to: Math.max(...times),

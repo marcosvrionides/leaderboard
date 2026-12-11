@@ -95,9 +95,10 @@ const PlayerProfile = () => {
 	const [showAll, setShowAll] = useState(false);
 	const closeRename = useCallback(() => setRenameOpen(false), []);
 
+	// Board's default order, for "#2 of 5".
 	const { rankings, elo } = useMemo(
-		() => computeStandings(matches),
-		[matches],
+		() => computeStandings(matches, board.rankBy),
+		[matches, board.rankBy],
 	);
 	const allPlayers = useMemo(
 		() => computeStandings(allMatches).rankings,

@@ -8,6 +8,7 @@ import {
 	normaliseMatches,
 	playerKey,
 	plural,
+	scoreText,
 	timeAgo,
 } from "./stats";
 
@@ -65,6 +66,55 @@ test("standings treat differently-typed names as one player", () => {
 		matchWins: 3,
 		played: 3,
 	});
+});
+
+// Same scenario as RANKING_SCENARIO in the backend's EloTests: A beats B
+// narrowly twice, C thrashes D once.
+const rankingScenario = [
+	match(1, 1, { A: 5, B: 4 }),
+	match(2, 2, { A: 5, B: 4 }),
+	match(3, 3, { C: 7, D: 0 }),
+];
+const order = (rankBy) =>
+	computeStandings(rankingScenario, rankBy).rankings.map((r) => r.player);
+
+test("standings are ranked by Elo by default", () => {
+	expect(order()).toEqual(order("elo"));
+	expect(order("elo")[0]).toBe("A");
+});
+
+test("standings can be ranked by matches won (games won break ties)", () => {
+	expect(order("matchWins")).toEqual(["A", "C", "B", "D"]);
+});
+
+test("standings can be ranked by games won", () => {
+	expect(order("gameWins")).toEqual(["A", "B", "C", "D"]);
+});
+
+test("an unknown ranking falls back to Elo", () => {
+	expect(order("height")).toEqual(order("elo"));
+});
+
+test("scoreText describes the ranked measure", () => {
+	const row = { elo: 1043.4, matchWins: 1, gameWins: 12 };
+	expect(scoreText("elo", row)).toBe("1043 Elo");
+	expect(scoreText("matchWins", row)).toBe("1 win");
+	expect(scoreText("gameWins", row)).toBe("12 games");
+});
+
+test("weekly movement compares like with like", () => {
+	const now = 10 * 24 * 60 * 60 * 1000;
+	const old = now - 8 * 24 * 60 * 60 * 1000;
+	const matches = [
+		match(1, old, { A: 1, B: 0 }),
+		match(2, old + 1, { B: 9, C: 8 }),
+	];
+	const { rankings } = computeStandings(matches, "gameWins");
+	const trends = computeTrends(matches, rankings, now, "gameWins");
+	// Nothing was played this week, so nobody moved.
+	rankings.forEach((r) =>
+		expect(trends.get(r.player).movement).toEqual({ change: 0 }),
+	);
 });
 
 test("match winner needs an outright top score", () => {

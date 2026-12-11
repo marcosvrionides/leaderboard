@@ -47,3 +47,20 @@ test("labels", () => {
 	expect(seasonLabel(2)).toBe("Season 2");
 	expect(seasonLabel("all")).toBe("All time");
 });
+
+test("past champions follow the board's ranking", () => {
+	// A wins both matches 1-0; B loses one 9-10. B has more games, A more wins.
+	const season1 = [
+		match(1, 100, { A: 1, B: 0 }, 1),
+		match(2, 200, { A: 10, B: 9 }, 1),
+		match(3, 300, { C: 1, B: 0 }, 2),
+	];
+	expect(pastChampions(season1, 2, "matchWins")[0].champion).toBe("A");
+	expect(pastChampions(season1, 2, "gameWins")[0]).toMatchObject({
+		champion: "A",
+		gameWins: 11,
+	});
+	const close = [match(1, 100, { A: 2, B: 1, C: 1 }, 1), match(2, 200, { B: 5, C: 0 }, 1)];
+	expect(pastChampions(close, 2, "matchWins")[0].champion).toBe("B");
+	expect(pastChampions(close, 2, "gameWins")[0].champion).toBe("B");
+});

@@ -1,6 +1,7 @@
 package com.leaderboard.backend;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -58,6 +59,21 @@ public class LeaderboardController {
             @RequestBody VisibilityRequest request) {
         Leaderboard board = boardAccess.requireWithPassword(name, password);
         board.setUnlisted(request.unlisted());
+        return BoardDetails.of(repository.save(board));
+    }
+
+    public record RankingRequest(
+            @NotNull(message = "Choose how to rank players: elo, matchWins or gameWins") RankBy rankBy) {
+    }
+
+    /** Changes how the board's standings are ordered. */
+    @PutMapping("/{name}/ranking")
+    public BoardDetails setRanking(
+            @PathVariable String name,
+            @RequestHeader("X-Leaderboard-Password") String password,
+            @Valid @RequestBody RankingRequest request) {
+        Leaderboard board = boardAccess.requireWithPassword(name, password);
+        board.setRankBy(request.rankBy());
         return BoardDetails.of(repository.save(board));
     }
 

@@ -34,6 +34,12 @@ public class Leaderboard {
     // can still view them. Nullable for existing rows (null = listed).
     private Boolean unlisted;
 
+    // How the standings are ordered. Nullable for existing rows (null = Elo).
+    // Read-only in the API: changed with PUT /api/leaderboards/{name}/ranking.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Enumerated(EnumType.STRING)
+    private RankBy rankBy;
+
     public String getName() {
         return name;
     }
@@ -64,6 +70,14 @@ public class Leaderboard {
 
     public void setUnlisted(Boolean unlisted) {
         this.unlisted = unlisted;
+    }
+
+    public RankBy getRankBy() {
+        return rankBy == null ? RankBy.ELO : rankBy;
+    }
+
+    public void setRankBy(RankBy rankBy) {
+        this.rankBy = rankBy;
     }
 
     public Long getCurrentSeasonStartedAt() {

@@ -12,6 +12,7 @@ import {
 	computeTrends,
 	getMatchWinnerNames,
 	newestFirst,
+	rankOption,
 } from "../stats";
 import { filterBySeason, seasonLabel } from "../seasons";
 import { boardPath } from "../paths";
@@ -142,13 +143,14 @@ const TvMode = () => {
 		() => filterBySeason(allMatches, season),
 		[allMatches, season],
 	);
+	const rank = rankOption(board.rankBy);
 	const { rankings, elo } = useMemo(
-		() => computeStandings(matches),
-		[matches],
+		() => computeStandings(matches, rank.id),
+		[matches, rank.id],
 	);
 	const trends = useMemo(
-		() => computeTrends(matches, rankings),
-		[matches, rankings],
+		() => computeTrends(matches, rankings, undefined, rank.id),
+		[matches, rankings, rank.id],
 	);
 	const latest = newestFirst(matches).slice(0, MAX_RESULTS);
 	const rows = rankings.slice(0, MAX_ROWS);
@@ -241,8 +243,14 @@ const TvMode = () => {
 													? `▼${-move.change}`
 													: ""}
 									</span>
-									<span className="tv-elo">
-										{Math.round(r.elo)}
+									<span className="tv-elo" title={rank.title}>
+										{rank.value(r)}
+										{rank.id !== "elo" && (
+											<span className="tv-unit">
+												{" "}
+												{rank.short.toLowerCase()}
+											</span>
+										)}
 									</span>
 								</div>
 							);

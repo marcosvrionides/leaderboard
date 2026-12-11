@@ -260,6 +260,69 @@
 	margin: 0;
 }
 
+/* Standings sort control: sits next to the title, wraps under it on phones. */
+.section-header:has(.sort-picker) {
+	flex-wrap: wrap;
+	align-items: center;
+}
+.sort-picker {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 8px;
+	margin-right: auto;
+}
+.sort-picker-label {
+	font-size: 12px;
+	color: var(--text-muted-2);
+}
+.sort-picker-options {
+	display: inline-flex;
+	padding: 2px;
+	border: 1px solid var(--accent-a34);
+	border-radius: 999px;
+	background: var(--accent-a10);
+}
+.sort-option {
+	position: relative;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-muted-1);
+	font-family: "DM Sans", sans-serif;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	padding: 3px 12px;
+	cursor: pointer;
+}
+.sort-option:hover {
+	color: var(--accent-ink);
+}
+.sort-option.selected {
+	background: var(--accent);
+	color: var(--accent-text);
+}
+.sort-option:focus-visible {
+	outline: 2px solid var(--accent-a53);
+	outline-offset: 2px;
+}
+/* Marks the board's default order. */
+.sort-default-dot {
+	position: absolute;
+	top: 3px;
+	right: 5px;
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: currentColor;
+	opacity: 0.6;
+}
+.sort-picker-note {
+	font-size: 11px;
+	color: var(--text-muted-2);
+}
+
 .info-link {
 	background: transparent;
 	border: none;

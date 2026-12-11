@@ -2,6 +2,21 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { STARTING_RATING } from "../elo";
 import { playerPath } from "../paths";
+import { DEFAULT_RANK_BY, RANK_BY, rankOption } from "../stats";
+
+// How each measure reads in the small print under a player's main number.
+const SECONDARY = {
+	elo: (r) => [Math.round(r.elo), "Elo", "Elo"],
+	matchWins: (r) => [r.matchWins, "match", "matches"],
+	gameWins: (r) => [r.gameWins, "game", "games"],
+};
+
+// Hover text for the main number.
+const MAIN_TITLE = {
+	elo: `Elo rating (everyone starts at ${STARTING_RATING})`,
+	matchWins: "Matches won",
+	gameWins: "Games won",
+};
 
 const RESULT_TITLES = { W: "Won", D: "Drew", L: "Lost" };
 
@@ -55,7 +70,15 @@ const MiniForm = ({ form }) => (
 	</span>
 );
 
-const Standings = ({ board, rankings, trends, query = "" }) => {
+const Standings = ({
+	board,
+	rankings,
+	trends,
+	query = "",
+	rankBy = DEFAULT_RANK_BY,
+}) => {
+	const main = rankOption(rankBy);
+	const secondary = Object.keys(RANK_BY).filter((id) => id !== main.id);
 	const maxMatchWins = Math.max(0, ...rankings.map((r) => r.matchWins));
 	const maxGameWins = Math.max(0, ...rankings.map((r) => r.gameWins));
 
@@ -88,22 +111,21 @@ const Standings = ({ board, rankings, trends, query = "" }) => {
 						</span>
 						<div
 							className="standing-elo"
-							title={`Elo rating (everyone starts at ${STARTING_RATING})`}
+							title={MAIN_TITLE[main.id]}
 						>
-							<span className="elo-value">
-								{Math.round(r.elo)}
-							</span>
-							<span className="elo-label">Elo</span>
+							<span className="elo-value">{main.value(r)}</span>
+							<span className="elo-label">{main.short}</span>
 						</div>
 						<div className="standing-stats">
-							<span className="stat">
-								<strong>{r.matchWins}</strong>{" "}
-								{r.matchWins === 1 ? "match" : "matches"}
-							</span>
-							<span className="stat">
-								<strong>{r.gameWins}</strong>{" "}
-								{r.gameWins === 1 ? "game" : "games"}
-							</span>
+							{secondary.map((id) => {
+								const [n, one, many] = SECONDARY[id](r);
+								return (
+									<span className="stat" key={id}>
+										<strong>{n}</strong>{" "}
+										{n === 1 ? one : many}
+									</span>
+								);
+							})}
 						</div>
 						<div className="win-bars">
 							<div className="win-bar-row">

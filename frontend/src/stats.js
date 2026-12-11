@@ -59,10 +59,62 @@ export const newestFirst = (matches) =>
 	);
 
 /**
- * Standings for a list of matches, ranked by Elo (match wins break ties).
+ * The ways a board can order its standings (the board's `rankBy` setting).
+ * Mirrors RankBy on the backend. `value` reads the measure off a ranking row;
+ * ties fall back to the other measures in `then` order, and finally the name.
+ */
+export const RANK_BY = {
+	elo: {
+		id: "elo",
+		title: "Elo rating",
+		short: "Elo",
+		description:
+			"Skill rating that rewards beating stronger players. Everyone starts at 1000.",
+		value: (r) => Math.round(r.elo),
+		then: ["matchWins"],
+	},
+	matchWins: {
+		id: "matchWins",
+		title: "Matches won",
+		short: "Wins",
+		description:
+			"Most matches won. Ties are split by games won, then Elo.",
+		value: (r) => r.matchWins,
+		then: ["gameWins", "elo"],
+	},
+	gameWins: {
+		id: "gameWins",
+		title: "Games won",
+		short: "Games",
+		description:
+			"Most individual games won across all matches. Ties are split by matches won, then Elo.",
+		value: (r) => r.gameWins,
+		then: ["matchWins", "elo"],
+	},
+};
+export const DEFAULT_RANK_BY = "elo";
+
+// Unknown or missing settings (older servers) fall back to Elo.
+export const rankOption = (rankBy) =>
+	RANK_BY[rankBy] || RANK_BY[DEFAULT_RANK_BY];
+
+const compareBy = (rankBy) => {
+	const option = rankOption(rankBy);
+	const measures = [option, ...option.then.map((id) => RANK_BY[id])];
+	return (a, b) => {
+		for (const m of measures) {
+			const diff = m.value(b) - m.value(a);
+			if (diff !== 0) return diff;
+		}
+		return a.player.localeCompare(b.player);
+	};
+};
+
+/**
+ * Standings for a list of matches, best first by `rankBy` (see RANK_BY).
  * Returns { rankings, elo } where elo is the full computeEloRatings result.
  */
-export const computeStandings = (matches) => {
+export const computeStandings = (matches, rankBy = DEFAULT_RANK_BY) => {
 	const elo = computeEloRatings(matches);
 	const stats = new Map();
 
@@ -87,18 +139,22 @@ export const computeStandings = (matches) => {
 			...s,
 			elo: elo.ratings.get(player) ?? STARTING_RATING,
 		}))
-		.sort(
-			(a, b) =>
-				Math.round(b.elo) - Math.round(a.elo) ||
-				b.matchWins - a.matchWins ||
-				a.player.localeCompare(b.player),
-		);
+		.sort(compareBy(rankBy));
 
 	return { rankings, elo };
 };
 
 export const plural = (count, singular, pluralForm = `${singular}s`) =>
 	`${count} ${count === 1 ? singular : pluralForm}`;
+
+// A ranking row's score for the board's ranking: "1043 Elo", "12 wins", "1 game".
+export const scoreText = (rankBy, row) => {
+	const option = rankOption(rankBy);
+	const n = option.value(row);
+	if (option.id === "matchWins") return plural(n, "win");
+	if (option.id === "gameWins") return plural(n, "game");
+	return `${n} Elo`;
+};
 
 export const formatDate = (ts) =>
 	new Date(ts).toLocaleDateString("en-GB", {
@@ -228,14 +284,19 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
  *   { isNew: true } no matches before a week ago
  *   { change: n }   places gained (negative = dropped)
  */
-export const computeTrends = (matches, rankings, now = Date.now()) => {
+export const computeTrends = (
+	matches,
+	rankings,
+	now = Date.now(),
+	rankBy = DEFAULT_RANK_BY,
+) => {
 	const ordered = [...(matches || [])].sort(
 		(a, b) => a.timestamp - b.timestamp || (a.id ?? 0) - (b.id ?? 0),
 	);
 	const cutoff = now - WEEK;
 	const before = ordered.filter((m) => m.timestamp < cutoff);
 	const previous =
-		before.length > 0 ? computeStandings(before).rankings : null;
+		before.length > 0 ? computeStandings(before, rankBy).rankings : null;
 	const previousRank = new Map(
 		(previous || []).map((r, i) => [r.player, i + 1]),
 	);

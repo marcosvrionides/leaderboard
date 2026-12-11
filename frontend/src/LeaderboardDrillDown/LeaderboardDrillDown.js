@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { computeStandings, computeTrends, newestFirst, plural } from "../stats";
+import {
+	computeStandings,
+	computeTrends,
+	newestFirst,
+	plural,
+	rankOption,
+	scoreText,
+} from "../stats";
 import { boardPath, playerPath } from "../paths";
 import {
 	filterBySeason,
@@ -22,6 +29,9 @@ import ManageBoardModal from "./ManageBoardModal";
 import RenamePlayerModal from "./RenamePlayerModal";
 import { PastChampions, SeasonPicker, StartSeasonModal } from "./Seasons";
 import VisibilityModal from "./VisibilityModal";
+import RankingModal from "./RankingModal";
+import SortPicker from "./SortPicker";
+import useRankPreference from "../useRankPreference";
 import CreateTournamentModal from "../Tournament/CreateTournamentModal";
 import TournamentList from "../Tournament/TournamentList";
 import "../Tournament/Tournament.css";
@@ -38,6 +48,11 @@ export const LeaderboardDrillDown = () => {
 	} = useBoardMatches(name);
 	const { board, notFound, reload: reloadBoard } = useBoard(name);
 	const currentSeason = board.currentSeason;
+	// The board's default order (set from Manage) is used for anything
+	// shared: the leader, champions, share text. The standings follow the
+	// viewer's own choice, which only changes their view and isn't saved.
+	const rankBy = rankOption(board.rankBy).id;
+	const view = useRankPreference(board.rankBy);
 	const season = useSeasonSelection(currentSeason);
 	const { isFavourite, toggleFavourite } = useFavourites();
 	const starred = isFavourite(name);
@@ -68,12 +83,12 @@ export const LeaderboardDrillDown = () => {
 		[allMatches, season.selected],
 	);
 	const { rankings, elo } = useMemo(
-		() => computeStandings(matches),
-		[matches],
+		() => computeStandings(matches, view.rankBy),
+		[matches, view.rankBy],
 	);
 	const trends = useMemo(
-		() => computeTrends(matches, rankings),
-		[matches, rankings],
+		() => computeTrends(matches, rankings, undefined, view.rankBy),
+		[matches, rankings, view.rankBy],
 	);
 	// Players from every season, for renaming and name suggestions.
 	const allPlayers = useMemo(
@@ -85,13 +100,13 @@ export const LeaderboardDrillDown = () => {
 		[allMatches, currentSeason],
 	);
 	const currentSeasonStandings = useMemo(
-		() => computeStandings(currentSeasonMatches).rankings,
-		[currentSeasonMatches],
+		() => computeStandings(currentSeasonMatches, rankBy).rankings,
+		[currentSeasonMatches, rankBy],
 	);
 	const currentLeader = currentSeasonStandings[0];
 	const champions = useMemo(
-		() => pastChampions(allMatches, currentSeason),
-		[allMatches, currentSeason],
+		() => pastChampions(allMatches, currentSeason, rankBy),
+		[allMatches, currentSeason, rankBy],
 	);
 	const sortedMatches = newestFirst(matches);
 	const knownPlayerNames = allPlayers
@@ -149,7 +164,7 @@ export const LeaderboardDrillDown = () => {
 							board={name}
 							text={
 								currentLeader
-									? `${currentLeader.player} leads ${name} with ${Math.round(currentLeader.elo)} Elo`
+									? `${currentLeader.player} leads ${name} with ${scoreText(rankBy, currentLeader)}`
 									: `Join ${name} and get on the board`
 							}
 						/>
@@ -249,6 +264,11 @@ export const LeaderboardDrillDown = () => {
 						<h2 className="section-label">
 							{viewingPast ? "Final standings" : "Standings"}
 						</h2>
+						<SortPicker
+							rankBy={view.rankBy}
+							boardDefault={view.boardDefault}
+							onChange={view.setRankBy}
+						/>
 						<button
 							type="button"
 							className="info-link"
@@ -262,6 +282,7 @@ export const LeaderboardDrillDown = () => {
 						rankings={rankings}
 						trends={viewingPast ? new Map() : trends}
 						query={season.query}
+						rankBy={view.rankBy}
 					/>
 				</section>
 			)}
@@ -291,6 +312,7 @@ export const LeaderboardDrillDown = () => {
 					<PastChampions
 						champions={champions}
 						onSelect={season.select}
+						rankBy={rankBy}
 					/>
 				</section>
 			)}
@@ -373,6 +395,13 @@ export const LeaderboardDrillDown = () => {
 							onSelect: () => setManageDialog("rename"),
 						},
 						{
+							id: "ranking",
+							title: `Default ranking: ${rankOption(rankBy).title}`,
+							description:
+								"How everyone sees the standings unless they pick their own order.",
+							onSelect: () => setManageDialog("ranking"),
+						},
+						{
 							id: "visibility",
 							title: board.unlisted
 								? "Visibility: Unlisted"
@@ -439,11 +468,24 @@ export const LeaderboardDrillDown = () => {
 				/>
 			)}
 
+			{manageDialog === "ranking" && (
+				<RankingModal
+					board={name}
+					rankBy={rankBy}
+					onClose={closeManage}
+					onSaved={() => {
+						setManageDialog(null);
+						reloadBoard();
+					}}
+				/>
+			)}
+
 			{manageDialog === "season" && (
 				<StartSeasonModal
 					board={name}
 					currentSeason={currentSeason}
 					leader={currentLeader}
+					rankBy={rankBy}
 					onClose={closeManage}
 					onStarted={() => {
 						setManageDialog(null);

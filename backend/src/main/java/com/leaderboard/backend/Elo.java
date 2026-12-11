@@ -23,7 +23,7 @@ public final class Elo {
     private Elo() {
     }
 
-    public record Standing(String player, double rating, int matchWins, int played) {
+    public record Standing(String player, double rating, int matchWins, int gameWins, int played) {
         public long roundedRating() {
             return Math.round(rating);
         }
@@ -35,6 +35,16 @@ public final class Elo {
 
     /** Standings for the given matches, best first: Elo, then match wins, then name. */
     public static List<Standing> standings(List<Match> matches) {
+        return standings(matches, RankBy.ELO);
+    }
+
+    /**
+     * Standings ordered by the board's ranking. Ties fall back to the other
+     * measures and then the name:
+     * Elo: Elo, match wins. Match wins: match wins, game wins, Elo.
+     * Game wins: game wins, match wins, Elo.
+     */
+    public static List<Standing> standings(List<Match> matches, RankBy rankBy) {
         Map<String, String> spelling = PlayerNames.canonicalSpellings(
                 matches.stream().flatMap(m -> m.getParticipants().stream()).toList());
         List<Match> ordered = new ArrayList<>(matches);
@@ -42,7 +52,7 @@ public final class Elo {
                 .thenComparing(m -> m.getId() == null ? 0L : m.getId()));
 
         Map<String, Double> ratings = new HashMap<>();
-        Map<String, int[]> counts = new HashMap<>(); // name -> {matchWins, played}
+        Map<String, int[]> counts = new HashMap<>(); // name -> {matchWins, played, gameWins}
 
         for (Match match : ordered) {
             List<MatchParticipant> ps = match.getParticipants();
@@ -74,8 +84,9 @@ public final class Elo {
             int top = ps.stream().mapToInt(MatchParticipant::getGamesWon).max().orElse(0);
             long topCount = ps.stream().filter(p -> p.getGamesWon() == top).count();
             for (int i = 0; i < ps.size(); i++) {
-                int[] c = counts.computeIfAbsent(names.get(i), k -> new int[2]);
+                int[] c = counts.computeIfAbsent(names.get(i), k -> new int[3]);
                 c[1]++;
+                c[2] += ps.get(i).getGamesWon();
                 if (topCount == 1 && ps.get(i).getGamesWon() == top) {
                     c[0]++;
                 }
@@ -84,10 +95,20 @@ public final class Elo {
 
         List<Standing> result = new ArrayList<>();
         counts.forEach((name, c) -> result.add(
-                new Standing(name, ratings.getOrDefault(name, STARTING_RATING), c[0], c[1])));
-        result.sort(Comparator.comparingLong(Standing::roundedRating).reversed()
-                .thenComparing(Comparator.comparingInt(Standing::matchWins).reversed())
-                .thenComparing(Standing::player));
+                new Standing(name, ratings.getOrDefault(name, STARTING_RATING), c[0], c[2], c[1])));
+        result.sort(order(rankBy));
         return result;
+    }
+
+    private static Comparator<Standing> order(RankBy rankBy) {
+        Comparator<Standing> elo = Comparator.comparingLong(Standing::roundedRating).reversed();
+        Comparator<Standing> matchWins = Comparator.comparingInt(Standing::matchWins).reversed();
+        Comparator<Standing> gameWins = Comparator.comparingInt(Standing::gameWins).reversed();
+        Comparator<Standing> order = switch (rankBy) {
+            case ELO -> elo.thenComparing(matchWins);
+            case MATCH_WINS -> matchWins.thenComparing(gameWins).thenComparing(elo);
+            case GAME_WINS -> gameWins.thenComparing(matchWins).thenComparing(elo);
+        };
+        return order.thenComparing(Standing::player);
     }
 }

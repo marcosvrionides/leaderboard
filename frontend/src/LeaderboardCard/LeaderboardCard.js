@@ -9,6 +9,13 @@ import "./LeaderboardCard.css";
 const BoardMeta = ({ data }) => {
 	if (data.matchCount === undefined) return null;
 	const season = data.season > 1 ? `Season ${data.season}` : null;
+	// The leader's number for the board's ranking: "1095", "12 wins", "30 games".
+	const leaderScore =
+		data.leaderScore == null || !data.rankBy || data.rankBy === "elo"
+			? data.leaderRating
+			: data.rankBy === "matchWins"
+				? plural(data.leaderScore, "win")
+				: plural(data.leaderScore, "game");
 	const unlisted = data.unlisted && (
 		<span
 			className="leaderboard-meta-unlisted"
@@ -39,10 +46,10 @@ const BoardMeta = ({ data }) => {
 					<span aria-hidden="true">👑 </span>
 					<span className="visually-hidden">Leader: </span>
 					{data.leader}
-					{data.leaderRating != null && (
+					{leaderScore != null && (
 						<span className="leaderboard-meta-rating">
 							{" "}
-							{data.leaderRating}
+							{leaderScore}
 						</span>
 					)}
 				</span>

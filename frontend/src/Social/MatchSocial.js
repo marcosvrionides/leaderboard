@@ -18,32 +18,107 @@ const COMMENTS_SHOWN = 2;
 
 // ── Photos ──────────────────────────────────────────────────────────────
 
-const PhotoGrid = ({ photos, onOpen }) => {
-	const shown = photos.slice(0, 4);
-	const extra = photos.length - shown.length;
+// The carousel takes the first photo's shape, kept between tall portrait
+// (4:5) and wide landscape (1.91:1), so the feed doesn't jump around.
+const MIN_RATIO = 4 / 5;
+const MAX_RATIO = 1.91;
+// On wide screens, cap the height and narrow the carousel to match.
+const MAX_HEIGHT = 560;
+
+// One photo at a time: swipe (or scroll / use the arrows) for the next.
+// Built on CSS scroll snapping so touch swiping feels native.
+const PhotoCarousel = ({ photos, onOpen }) => {
+	const trackRef = useRef(null);
+	const [active, setActive] = useState(0);
+	const many = photos.length > 1;
+	const first = photos[0];
+	const ratio = Math.min(
+		MAX_RATIO,
+		Math.max(MIN_RATIO, first.width / first.height),
+	);
+	const current = Math.min(active, photos.length - 1);
+
+	const onScroll = () => {
+		const el = trackRef.current;
+		if (!el || el.clientWidth === 0) return;
+		setActive(Math.round(el.scrollLeft / el.clientWidth));
+	};
+	const go = (i) => {
+		const el = trackRef.current;
+		el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+	};
+
 	return (
-		<div className={`photo-grid count-${shown.length}`}>
-			{shown.map((p, i) => (
-				<button
-					type="button"
-					key={p.id}
-					className="photo-tile"
-					onClick={() => onOpen(i)}
-					aria-label={`Open photo ${i + 1} of ${photos.length}`}
-				>
-					<img
-						src={photoUrl(p.id)}
-						alt=""
-						width={p.width}
-						height={p.height}
-						loading="lazy"
-						decoding="async"
-					/>
-					{extra > 0 && i === shown.length - 1 && (
-						<span className="photo-more">+{extra}</span>
+		<div
+			className="carousel"
+			style={{ maxWidth: `calc(${MAX_HEIGHT}px * ${ratio})` }}
+			role="group"
+			aria-roledescription="carousel"
+			aria-label={many ? `${photos.length} photos` : "Photo"}
+		>
+			<div
+				className="carousel-track"
+				ref={trackRef}
+				onScroll={many ? onScroll : undefined}
+				style={{ aspectRatio: `${ratio}` }}
+			>
+				{photos.map((p, i) => (
+					<button
+						type="button"
+						key={p.id}
+						className="carousel-slide"
+						onClick={() => onOpen(i)}
+						aria-label={
+							many
+								? `Photo ${i + 1} of ${photos.length}, open full screen`
+								: "Open photo full screen"
+						}
+					>
+						<img
+							src={photoUrl(p.id)}
+							alt=""
+							loading={i < 2 ? "eager" : "lazy"}
+							decoding="async"
+							draggable={false}
+						/>
+					</button>
+				))}
+			</div>
+			{many && (
+				<>
+					<span className="carousel-count" aria-hidden="true">
+						{current + 1}/{photos.length}
+					</span>
+					{current > 0 && (
+						<button
+							type="button"
+							className="carousel-arrow prev"
+							onClick={() => go(current - 1)}
+							aria-label="Previous photo"
+						>
+							‹
+						</button>
 					)}
-				</button>
-			))}
+					{current < photos.length - 1 && (
+						<button
+							type="button"
+							className="carousel-arrow next"
+							onClick={() => go(current + 1)}
+							aria-label="Next photo"
+						>
+							›
+						</button>
+					)}
+					<div className="carousel-dots" aria-hidden="true">
+						{photos.map((p, i) => (
+							<span
+								key={p.id}
+								className={`carousel-dot${i === current ? " active" : ""}`}
+							/>
+						))}
+					</div>
+				</>
+			)}
 		</div>
 	);
 };
@@ -419,7 +494,7 @@ const MatchSocial = ({ board, matchId, social, onChange, onReactions }) => {
 	return (
 		<div className="match-social">
 			{photos.length > 0 && (
-				<PhotoGrid photos={photos} onOpen={setViewing} />
+				<PhotoCarousel photos={photos} onOpen={setViewing} />
 			)}
 			<ReactionBar
 				matchId={matchId}

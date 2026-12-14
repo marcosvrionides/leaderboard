@@ -6,61 +6,112 @@
 	margin-top: 12px;
 }
 
-/* ── Photo grid ──────────────────────────────────── */
-.photo-grid {
-	display: grid;
-	gap: 3px;
-	border-radius: 10px;
-	overflow: hidden;
-	grid-template-columns: 1fr 1fr;
-}
-.photo-tile {
+/* ── Photo carousel ──────────────────────────────── */
+.carousel {
 	position: relative;
+	width: 100%;
+	margin: 0 auto;
+}
+.carousel-track {
+	display: flex;
+	width: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scroll-snap-type: x mandatory;
+	overscroll-behavior-x: contain;
+	-webkit-overflow-scrolling: touch;
+	scrollbar-width: none;
+	border-radius: 10px;
+	background: var(--bg-input);
+}
+.carousel-track::-webkit-scrollbar {
+	display: none;
+}
+.carousel-slide {
+	flex: 0 0 100%;
+	height: 100%;
 	padding: 0;
 	border: none;
-	background: var(--bg-input);
+	background: transparent;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
 	cursor: zoom-in;
-	overflow: hidden;
-	aspect-ratio: 1;
 }
-.photo-tile img {
+.carousel-slide img {
 	display: block;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-	transition: transform 0.3s;
+	user-select: none;
+	-webkit-user-drag: none;
 }
-.photo-tile:hover img {
-	transform: scale(1.02);
-}
-.photo-grid.count-1 {
-	grid-template-columns: 1fr;
-}
-.photo-grid.count-1 .photo-tile {
-	aspect-ratio: auto;
-}
-.photo-grid.count-1 .photo-tile img {
-	height: auto;
-	max-height: 480px;
-}
-.photo-grid.count-3 {
-	grid-template-rows: 1fr 1fr;
-}
-.photo-grid.count-3 .photo-tile:first-child {
-	grid-row: span 2;
-	aspect-ratio: auto;
-}
-.photo-more {
+.carousel-count {
 	position: absolute;
-	inset: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: rgba(0, 0, 0, 0.5);
+	top: 10px;
+	right: 10px;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, 0.6);
 	color: #fff;
-	font-family: "Bebas Neue", sans-serif;
-	font-size: 34px;
-	letter-spacing: 0.04em;
+	font-family: "DM Sans", sans-serif;
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+.carousel-arrow {
+	position: absolute;
+	/* Centred on the photo, above the dots. */
+	top: calc(50% - 14px);
+	transform: translateY(-50%);
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	border: none;
+	background: rgba(255, 255, 255, 0.9);
+	color: #1a1610;
+	font-size: 22px;
+	line-height: 1;
+	padding: 0 0 3px;
+	cursor: pointer;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+.carousel-arrow.prev {
+	left: 10px;
+}
+.carousel-arrow.next {
+	right: 10px;
+}
+.carousel:hover .carousel-arrow,
+.carousel-arrow:focus-visible {
+	opacity: 1;
+}
+/* Phones swipe; no arrows needed. */
+@media (hover: none) {
+	.carousel-arrow {
+		display: none;
+	}
+}
+.carousel-dots {
+	display: flex;
+	justify-content: center;
+	gap: 5px;
+	padding-top: 9px;
+}
+.carousel-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--border-medium);
+	transition:
+		background 0.2s,
+		transform 0.2s;
+}
+.carousel-dot.active {
+	background: var(--accent-ink);
+	transform: scale(1.15);
 }
 
 /* ── Lightbox ────────────────────────────────────── */

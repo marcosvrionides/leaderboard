@@ -4,12 +4,15 @@ const API_URL = process.env.REACT_APP_API_URL;
 
 export const apiUrl = (path) => `${API_URL}${path}`;
 
+// body: sent as JSON. file: a Blob sent as-is (e.g. a photo), with its type.
+// headers: any extra headers (e.g. X-Device-Id).
 export const apiFetch = async (
 	path,
-	{ method = "GET", body, password } = {},
+	{ method = "GET", body, file, password, headers: extra = {} } = {},
 ) => {
-	const headers = {};
+	const headers = { ...extra };
 	if (body !== undefined) headers["Content-Type"] = "application/json";
+	if (file !== undefined) headers["Content-Type"] = file.type;
 	if (password !== undefined) headers["X-Leaderboard-Password"] = password;
 
 	let res;
@@ -17,7 +20,12 @@ export const apiFetch = async (
 		res = await fetch(apiUrl(path), {
 			method,
 			headers,
-			body: body === undefined ? undefined : JSON.stringify(body),
+			body:
+				file !== undefined
+					? file
+					: body === undefined
+						? undefined
+						: JSON.stringify(body),
 		});
 	} catch (e) {
 		throw new Error(

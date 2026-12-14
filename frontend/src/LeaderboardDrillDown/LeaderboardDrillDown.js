@@ -17,6 +17,7 @@ import {
 } from "../seasons";
 import useBoard from "../useBoard";
 import useBoardMatches from "../useBoardMatches";
+import { useBoardSocial } from "../social";
 import { useFavourites } from "../useFavourites";
 import EloInfoModal from "./EloInfoModal";
 import AddMatchModal from "./AddMatchModal";
@@ -46,6 +47,7 @@ export const LeaderboardDrillDown = () => {
 		error: loadError,
 		reload: fetchMatches,
 	} = useBoardMatches(name);
+	const { social, reload: reloadSocial, setReactions } = useBoardSocial(name);
 	const { board, notFound, reload: reloadBoard } = useBoard(name);
 	const currentSeason = board.currentSeason;
 	// The board's default order (set from Manage) is used for anything
@@ -319,7 +321,7 @@ export const LeaderboardDrillDown = () => {
 
 			{sortedMatches.length > 0 && (
 				<section className="matches-section">
-					<h2 className="section-label">Match History</h2>
+					<h2 className="section-label">Feed</h2>
 					<div className="matches-list">
 						{sortedMatches.map((match, i) => (
 							<MatchCard
@@ -329,6 +331,10 @@ export const LeaderboardDrillDown = () => {
 								eloChanges={elo.changesByMatchId.get(match.id)}
 								onDelete={setMatchToDelete}
 								onPlayerClick={(p) => navigate(toPlayer(p))}
+								board={name}
+								social={social[match.id]}
+								onSocialChange={reloadSocial}
+								onReactions={setReactions}
 							/>
 						))}
 					</div>
@@ -362,6 +368,7 @@ export const LeaderboardDrillDown = () => {
 					onSaved={() => {
 						setAddOpen(false);
 						fetchMatches();
+						reloadSocial();
 					}}
 				/>
 			)}
@@ -506,6 +513,7 @@ export const LeaderboardDrillDown = () => {
 						setMatchToDelete(null);
 						fetchMatches();
 						loadTournaments();
+						reloadSocial();
 					}}
 				/>
 			)}

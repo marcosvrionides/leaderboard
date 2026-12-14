@@ -18,17 +18,20 @@ public class MatchController {
     private final PasswordEncoder passwordEncoder;
     private final PlayerService playerService;
     private final TournamentService tournamentService;
+    private final SocialService socialService;
 
     public MatchController(MatchRepository matchRepository,
                             LeaderboardRepository leaderboardRepository,
                             PasswordEncoder passwordEncoder,
                             PlayerService playerService,
-                            TournamentService tournamentService) {
+                            TournamentService tournamentService,
+                            SocialService socialService) {
         this.matchRepository = matchRepository;
         this.leaderboardRepository = leaderboardRepository;
         this.passwordEncoder = passwordEncoder;
         this.playerService = playerService;
         this.tournamentService = tournamentService;
+        this.socialService = socialService;
     }
 
     @GetMapping("/leaderboard/{leaderboardName}")
@@ -76,6 +79,8 @@ public class MatchController {
         // Tournament games: removes the bracket result too, or refuses if the
         // winner has already played their next round.
         tournamentService.beforeMatchDelete(match);
+        // Its photos, comments and reactions go with it.
+        socialService.deleteForMatch(match.getId());
         matchRepository.delete(match);
         return ResponseEntity.noContent().build();
     }

@@ -18,12 +18,15 @@ const COMMENTS_SHOWN = 2;
 
 // ── Photos ──────────────────────────────────────────────────────────────
 
-// The carousel takes the first photo's shape, kept between tall portrait
-// (4:5) and wide landscape (1.91:1), so the feed doesn't jump around.
+// Photos take the first photo's shape, kept between tall portrait (4:5) and
+// wide landscape (1.91:1), so the feed doesn't jump around.
 const MIN_RATIO = 4 / 5;
 const MAX_RATIO = 1.91;
-// On wide screens, cap the height and narrow the carousel to match.
+// On wide screens, cap the photo height and narrow the carousel to match.
 const MAX_HEIGHT = 560;
+// With several photos each takes this share of the width, so the edge of
+// the next one peeks in (keep in step with .carousel.many in Social.css).
+const SLIDE_SHARE = 0.88;
 
 // One photo at a time: swipe (or scroll / use the arrows) for the next.
 // Built on CSS scroll snapping so touch swiping feels native.
@@ -38,20 +41,45 @@ const PhotoCarousel = ({ photos, onOpen }) => {
 	);
 	const current = Math.min(active, photos.length - 1);
 
+	// Where each slide starts, relative to the first (slides have gaps).
+	const offsets = () => {
+		const slides = [...trackRef.current.children];
+		return slides.map((el) => el.offsetLeft - slides[0].offsetLeft);
+	};
+
 	const onScroll = () => {
 		const el = trackRef.current;
 		if (!el || el.clientWidth === 0) return;
-		setActive(Math.round(el.scrollLeft / el.clientWidth));
+		const max = el.scrollWidth - el.clientWidth;
+		// The last photo can't reach the left edge, so the end means "last".
+		if (el.scrollLeft >= max - 2) {
+			setActive(photos.length - 1);
+			return;
+		}
+		const starts = offsets();
+		let nearest = 0;
+		starts.forEach((x, i) => {
+			if (
+				Math.abs(x - el.scrollLeft) <
+				Math.abs(starts[nearest] - el.scrollLeft)
+			) {
+				nearest = i;
+			}
+		});
+		setActive(nearest);
 	};
 	const go = (i) => {
 		const el = trackRef.current;
-		el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+		const max = el.scrollWidth - el.clientWidth;
+		el.scrollTo({ left: Math.min(offsets()[i], max), behavior: "smooth" });
 	};
 
 	return (
 		<div
-			className="carousel"
-			style={{ maxWidth: `calc(${MAX_HEIGHT}px * ${ratio})` }}
+			className={`carousel${many ? " many" : ""}`}
+			style={{
+				maxWidth: `calc(${MAX_HEIGHT}px * ${ratio} / ${many ? SLIDE_SHARE : 1})`,
+			}}
 			role="group"
 			aria-roledescription="carousel"
 			aria-label={many ? `${photos.length} photos` : "Photo"}
@@ -60,13 +88,13 @@ const PhotoCarousel = ({ photos, onOpen }) => {
 				className="carousel-track"
 				ref={trackRef}
 				onScroll={many ? onScroll : undefined}
-				style={{ aspectRatio: `${ratio}` }}
 			>
 				{photos.map((p, i) => (
 					<button
 						type="button"
 						key={p.id}
 						className="carousel-slide"
+						style={{ aspectRatio: `${ratio}` }}
 						onClick={() => onOpen(i)}
 						aria-label={
 							many
@@ -81,14 +109,16 @@ const PhotoCarousel = ({ photos, onOpen }) => {
 							decoding="async"
 							draggable={false}
 						/>
+						{many && (
+							<span className="carousel-count" aria-hidden="true">
+								{i + 1}/{photos.length}
+							</span>
+						)}
 					</button>
 				))}
 			</div>
 			{many && (
 				<>
-					<span className="carousel-count" aria-hidden="true">
-						{current + 1}/{photos.length}
-					</span>
 					{current > 0 && (
 						<button
 							type="button"

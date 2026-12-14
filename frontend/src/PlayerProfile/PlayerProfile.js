@@ -11,6 +11,7 @@ import {
 } from "../stats";
 import { boardPath, playerPath } from "../paths";
 import useBoardMatches from "../useBoardMatches";
+import { useBoardSocial } from "../social";
 import useBoard from "../useBoard";
 import { filterBySeason, seasonLabel, useSeasonSelection } from "../seasons";
 import { SeasonPicker } from "../LeaderboardDrillDown/Seasons";
@@ -73,6 +74,7 @@ const PlayerProfile = () => {
 	const { name, player: playerParam } = useParams();
 	const navigate = useNavigate();
 	const { matches: allMatches, error, reload } = useBoardMatches(name);
+	const { social, reload: reloadSocial, setReactions } = useBoardSocial(name);
 	const { board } = useBoard(name);
 	const currentSeason = board.currentSeason;
 	const hasSeasons = currentSeason > 1;
@@ -337,6 +339,10 @@ const PlayerProfile = () => {
 							index={i}
 							eloChanges={elo.changesByMatchId.get(m.id)}
 							onPlayerClick={(p) => p !== player && goToPlayer(p)}
+							board={name}
+							social={social[m.id]}
+							onSocialChange={reloadSocial}
+							onReactions={setReactions}
 						/>
 					))}
 				</div>

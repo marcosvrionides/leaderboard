@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import Modal, { PasswordField } from "../Modal/Modal";
+import PasswordAction from "../Modal/PasswordAction";
 import { apiFetch, seg } from "../api";
 import { boardPath, playerPath } from "../paths";
 import { formatDate, plural } from "../stats";
-import useBoardPassword from "../useBoardPassword";
 import "../LeaderboardDrillDown/LeaderboardDrillDown.css";
 import "./Tournament.css";
 
@@ -77,65 +76,6 @@ const SlotCard = ({ slot, board, onRecord, onUndo }) => {
 				</button>
 			)}
 		</div>
-	);
-};
-
-// Records or undoes a result, or deletes the tournament: all need the password.
-const PasswordAction = ({
-	board,
-	title,
-	children,
-	submitLabel,
-	danger,
-	validate,
-	run,
-	onClose,
-	onDone,
-}) => {
-	const { savedPassword, remember, forget } = useBoardPassword(board);
-	const [password, setPassword] = useState(savedPassword);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState(null);
-
-	const submit = async () => {
-		const problem = validate ? validate() : null;
-		if (problem) {
-			setError(problem);
-			return;
-		}
-		if (!password) {
-			setError("Enter the leaderboard password.");
-			return;
-		}
-		setError(null);
-		setSaving(true);
-		try {
-			const result = await run(password);
-			remember(password);
-			onDone(result);
-		} catch (e) {
-			if (e.status === 403) forget();
-			setError(e.message);
-			setSaving(false);
-		}
-	};
-
-	return (
-		<Modal title={title} onClose={onClose}>
-			<div className="modal-body">
-				{children}
-				<PasswordField value={password} onChange={setPassword} />
-				{error && <div className="modal-error">{error}</div>}
-			</div>
-			<button
-				type="button"
-				className={`modal-submit${danger ? " danger" : ""}`}
-				onClick={submit}
-				disabled={saving}
-			>
-				{saving ? "Saving…" : submitLabel}
-			</button>
-		</Modal>
 	);
 };
 

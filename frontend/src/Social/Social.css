@@ -1,0 +1,410 @@
+/* Photos, reactions and comments on match cards. */
+.match-social {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 12px;
+}
+
+/* ── Photo grid ──────────────────────────────────── */
+.photo-grid {
+	display: grid;
+	gap: 3px;
+	border-radius: 10px;
+	overflow: hidden;
+	grid-template-columns: 1fr 1fr;
+}
+.photo-tile {
+	position: relative;
+	padding: 0;
+	border: none;
+	background: var(--bg-input);
+	cursor: zoom-in;
+	overflow: hidden;
+	aspect-ratio: 1;
+}
+.photo-tile img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.3s;
+}
+.photo-tile:hover img {
+	transform: scale(1.02);
+}
+.photo-grid.count-1 {
+	grid-template-columns: 1fr;
+}
+.photo-grid.count-1 .photo-tile {
+	aspect-ratio: auto;
+}
+.photo-grid.count-1 .photo-tile img {
+	height: auto;
+	max-height: 480px;
+}
+.photo-grid.count-3 {
+	grid-template-rows: 1fr 1fr;
+}
+.photo-grid.count-3 .photo-tile:first-child {
+	grid-row: span 2;
+	aspect-ratio: auto;
+}
+.photo-more {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.5);
+	color: #fff;
+	font-family: "Bebas Neue", sans-serif;
+	font-size: 34px;
+	letter-spacing: 0.04em;
+}
+
+/* ── Lightbox ────────────────────────────────────── */
+.lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 400;
+	background: rgba(0, 0, 0, 0.92);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 16px 16px 72px;
+	animation: slideUp 0.2s ease both;
+}
+.lightbox-img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	border-radius: 6px;
+}
+.lightbox-bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+	color: #f0ede6;
+	font-family: "DM Sans", sans-serif;
+	font-size: 14px;
+}
+.lightbox-bar button {
+	background: rgba(255, 255, 255, 0.12);
+	border: none;
+	border-radius: 999px;
+	color: #f0ede6;
+	font-family: inherit;
+	font-size: 14px;
+	padding: 8px 14px;
+	cursor: pointer;
+}
+.lightbox-bar button:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.lightbox-nav {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	font-variant-numeric: tabular-nums;
+}
+.lightbox-nav button {
+	font-size: 20px;
+	line-height: 1;
+	padding: 4px 14px 7px;
+}
+.lightbox-delete:hover {
+	background: #b8453d !important;
+}
+
+/* ── Reactions ───────────────────────────────────── */
+.reaction-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.reaction {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	background: var(--bg-input);
+	border: 1px solid var(--border-subtle);
+	border-radius: 999px;
+	padding: 3px 10px;
+	font-family: "DM Sans", sans-serif;
+	font-size: 13px;
+	color: var(--text-muted-1);
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+	transition:
+		border-color 0.2s,
+		background 0.2s;
+}
+.reaction:hover {
+	border-color: var(--border-strong);
+}
+.reaction.mine {
+	background: var(--accent-a10);
+	border-color: var(--accent-a53);
+	color: var(--text-primary);
+	font-weight: 600;
+}
+.reaction-add {
+	color: var(--text-muted-2);
+	font-size: 12px;
+}
+.reaction-add-wrap {
+	position: relative;
+}
+.reaction-picker {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 6px);
+	z-index: 20;
+	display: flex;
+	gap: 2px;
+	padding: 4px;
+	background: var(--bg-card);
+	border: 1px solid var(--border-medium);
+	border-radius: 999px;
+	box-shadow: 0 6px 24px var(--shadow);
+	animation: slideUp 0.15s ease both;
+}
+.reaction-picker button {
+	background: transparent;
+	border: none;
+	border-radius: 50%;
+	width: 36px;
+	height: 36px;
+	font-size: 20px;
+	cursor: pointer;
+	transition: transform 0.15s;
+}
+.reaction-picker button:hover {
+	transform: scale(1.25);
+	background: var(--bg-input);
+}
+
+/* ── Comments ────────────────────────────────────── */
+.comments {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-family: "DM Sans", sans-serif;
+}
+.comments-more {
+	align-self: flex-start;
+	background: transparent;
+	border: none;
+	padding: 0;
+	font-family: inherit;
+	font-size: 13px;
+	color: var(--text-muted-2);
+	cursor: pointer;
+}
+.comments-more:hover {
+	color: var(--text-primary);
+}
+.comment {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+.comment-text {
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--text-primary);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.comment-text strong {
+	font-weight: 600;
+}
+.comment-meta {
+	display: flex;
+	gap: 10px;
+	font-size: 11px;
+	color: var(--text-muted-2);
+}
+.comment-meta button {
+	background: transparent;
+	border: none;
+	padding: 0;
+	font-family: inherit;
+	font-size: 11px;
+	color: var(--text-muted-3);
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+.comment:hover .comment-meta button,
+.comment-meta button:focus-visible {
+	opacity: 1;
+}
+@media (hover: none) {
+	.comment-meta button {
+		opacity: 1;
+	}
+}
+.comment-meta button:hover {
+	color: var(--error-text);
+}
+.comment-form {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.comment-form textarea,
+.comment-form input {
+	background: var(--bg-input);
+	border: 1px solid var(--border-subtle);
+	border-radius: 8px;
+	color: var(--text-primary);
+	font-family: "DM Sans", sans-serif;
+	font-size: 14px;
+	padding: 8px 10px;
+	outline: none;
+	resize: none;
+	min-width: 0;
+}
+.comment-form textarea:focus,
+.comment-form input:focus {
+	border-color: var(--accent-a34);
+}
+.comment-form-row {
+	display: flex;
+	gap: 6px;
+}
+.comment-form-row input {
+	flex: 1;
+}
+.comment-form-row button {
+	margin-left: auto;
+	background: var(--accent);
+	color: var(--accent-text);
+	border: none;
+	border-radius: 8px;
+	padding: 8px 16px;
+	font-family: "DM Sans", sans-serif;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.comment-form-row button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.comment-error {
+	font-size: 12px;
+	color: var(--error-text);
+}
+
+/* ── Match card additions ────────────────────────── */
+.match-card-actions {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+.match-add-photo {
+	background: transparent;
+	border: none;
+	padding: 2px 0;
+	font-family: "DM Sans", sans-serif;
+	font-size: 11px;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--text-muted-2);
+	cursor: pointer;
+}
+.match-add-photo:hover {
+	color: var(--accent-ink);
+}
+.match-add-photo-error {
+	font-size: 12px;
+	color: var(--error-text);
+}
+.delete-preview {
+	max-width: 100%;
+	max-height: 240px;
+	object-fit: contain;
+	border-radius: 8px;
+	align-self: center;
+}
+
+@media (max-width: 600px) {
+	.comment-form-row {
+		flex-wrap: wrap;
+	}
+	.comment-form-row input {
+		flex-basis: 40%;
+	}
+}
+
+/* ── Photo picker in Add Game ────────────────────── */
+.photo-picker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.photo-picker-thumb {
+	position: relative;
+	width: 64px;
+	height: 64px;
+	border-radius: 8px;
+	overflow: hidden;
+	background: var(--bg-input);
+}
+.photo-picker-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.photo-picker-thumb button {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	border: none;
+	background: rgba(0, 0, 0, 0.65);
+	color: #fff;
+	font-size: 10px;
+	line-height: 1;
+	cursor: pointer;
+}
+.photo-picker-add {
+	width: 64px;
+	height: 64px;
+	border-radius: 8px;
+	border: 1px dashed var(--border-medium);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	font-family: "DM Sans", sans-serif;
+	font-size: 11px;
+	color: var(--text-muted-1);
+	cursor: pointer;
+}
+.photo-picker-add:hover {
+	border-color: var(--border-strong);
+	color: var(--text-primary);
+}
+.photo-picker-add input {
+	display: none;
+}
+.modal .photo-picker-add {
+	text-transform: none;
+	letter-spacing: 0;
+}

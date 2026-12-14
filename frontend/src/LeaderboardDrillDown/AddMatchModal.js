@@ -3,6 +3,8 @@ import Modal, { PasswordField } from "../Modal/Modal";
 import { apiFetch } from "../api";
 import useBoardPassword from "../useBoardPassword";
 import { cleanName, playerKey } from "../stats";
+import { MAX_PHOTOS_PER_MATCH, uploadPhotos } from "../social";
+import "../Social/Social.css";
 
 const emptyParticipant = () => ({ name: "", gamesWon: "" });
 
@@ -16,6 +18,23 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 	const [password, setPassword] = useState(savedPassword);
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState(null);
+	const [photos, setPhotos] = useState([]); // [{ file, preview }]
+	// Set when the game saved but a photo didn't: the button becomes "Done".
+	const [savedWithProblem, setSavedWithProblem] = useState(false);
+
+	const addPhotos = (fileList) => {
+		const room = MAX_PHOTOS_PER_MATCH - photos.length;
+		const added = [...fileList].slice(0, room).map((file) => ({
+			file,
+			preview: URL.createObjectURL(file),
+		}));
+		setPhotos((prev) => [...prev, ...added]);
+	};
+	const removePhoto = (index) =>
+		setPhotos((prev) => {
+			URL.revokeObjectURL(prev[index].preview);
+			return prev.filter((_, i) => i !== index);
+		});
 
 	const updateParticipant = (index, field, value) =>
 		setParticipants((prev) =>
@@ -23,6 +42,10 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 		);
 
 	const handleSubmit = async () => {
+		if (savedWithProblem) {
+			onSaved();
+			return;
+		}
 		// Use an existing player's spelling when the name matches them
 		// ignoring capitals and spacing, so "marcos " joins "Marcos".
 		const known = new Map(knownPlayerNames.map((n) => [playerKey(n), n]));
@@ -49,8 +72,9 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 
 		setError(null);
 		setSubmitting(true);
+		let saved;
 		try {
-			await apiFetch("/api/matches", {
+			saved = await apiFetch("/api/matches", {
 				method: "POST",
 				password,
 				body: {
@@ -64,7 +88,6 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 				},
 			});
 			remember(password);
-			onSaved();
 		} catch (e) {
 			if (e.status === 403) forget();
 			setError(
@@ -73,7 +96,26 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 					: e.message,
 			);
 			setSubmitting(false);
+			return;
 		}
+		if (photos.length > 0) {
+			try {
+				await uploadPhotos(
+					saved.id,
+					photos.map((p) => p.file),
+					password,
+				);
+			} catch (e) {
+				setError(
+					`The game was saved, but a photo couldn't be added: ${e.message} You can add photos from the feed.`,
+				);
+				setSavedWithProblem(true);
+				setSubmitting(false);
+				return;
+			}
+		}
+		photos.forEach((p) => URL.revokeObjectURL(p.preview));
+		onSaved();
 	};
 
 	return (
@@ -161,6 +203,42 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 					/>
 				</div>
 
+				<div className="form-field">
+					<label>Photos (optional)</label>
+					<div className="photo-picker">
+						{photos.map((p, i) => (
+							<span
+								className="photo-picker-thumb"
+								key={p.preview}
+							>
+								<img src={p.preview} alt="" />
+								<button
+									type="button"
+									onClick={() => removePhoto(i)}
+									aria-label="Remove photo"
+								>
+									✕
+								</button>
+							</span>
+						))}
+						{photos.length < MAX_PHOTOS_PER_MATCH && (
+							<label className="photo-picker-add">
+								<input
+									type="file"
+									accept="image/*"
+									multiple
+									onChange={(e) => {
+										addPhotos(e.target.files);
+										e.target.value = "";
+									}}
+								/>
+								<span aria-hidden="true">📷</span>
+								Add
+							</label>
+						)}
+					</div>
+				</div>
+
 				<PasswordField value={password} onChange={setPassword} />
 
 				{error && <div className="modal-error">{error}</div>}
@@ -171,7 +249,13 @@ const AddMatchModal = ({ board, knownPlayerNames, onClose, onSaved }) => {
 				onClick={handleSubmit}
 				disabled={submitting}
 			>
-				{submitting ? "Saving…" : "Save Game"}
+				{submitting
+					? photos.length > 0
+						? "Saving game and photos…"
+						: "Saving…"
+					: savedWithProblem
+						? "Done"
+						: "Save Game"}
 			</button>
 		</Modal>
 	);

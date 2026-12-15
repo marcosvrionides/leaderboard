@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Bebas Neue"; src: url(../fonts/BebasNeue.ttf); }
+@font-face { font-family: "DM Sans"; font-weight: 400; src: url(../fonts/DMSans-400.ttf); }
+@font-face { font-family: "DM Sans"; font-weight: 500; src: url(../fonts/DMSans-500.ttf); }
+@font-face { font-family: "DM Sans"; font-weight: 600; src: url(../fonts/DMSans-600.ttf); }
+@font-face { font-family: "DM Sans"; font-weight: 700; src: url(../fonts/DMSans-700.ttf); }
+:root {
+	--gold: #e8c96d; --cream: #f0ede6; --muted: #8a8780; --bg: #0d0d0d; --card: #151515;
+	--teal: #4cc7b6; --coral: #f2896b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body { font-family: "DM Sans", sans-serif; color: var(--cream); overflow: hidden; }
+.frame { position: relative; overflow: hidden; background:
+	radial-gradient(ellipse 90% 60% at 80% 0%, rgba(232,201,109,0.13), transparent 60%),
+	radial-gradient(ellipse 70% 50% at 0% 100%, rgba(232,201,109,0.06), transparent 60%), var(--bg); }
+.frame.light { background: radial-gradient(ellipse 90% 60% at 80% 0%, rgba(154,120,24,0.16), transparent 60%), #f6f3ed; color: #1a1610; }
+.brand { display: flex; align-items: center; gap: 0.45em; font-family: "Bebas Neue"; letter-spacing: 0.08em; color: var(--cream); }
+.light .brand { color: #1a1610; }
+.brand svg { height: 1.15em; width: 1.15em; }
+.kicker { font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: "Bebas Neue"; font-weight: 400; line-height: 0.9; letter-spacing: 0.02em; color: var(--cream); }
+h1 em { font-style: normal; color: var(--gold); }
+.light h1 { color: #1a1610; } .light h1 em { color: #9a7818; }
+.sub { color: #c9c5bd; line-height: 1.35; }
+.light .sub { color: #5c544a; }
+.url { display: inline-flex; align-items: center; gap: 0.5em; border: 2px solid rgba(232,201,109,0.45); color: var(--gold);
+	border-radius: 999px; padding: 0.45em 1em; font-weight: 600; letter-spacing: 0.01em; }
+.phone { position: absolute; background: #1c1c1e; border-radius: 9% / 4.4%; padding: 2.4%;
+	box-shadow: 0 0 0 2px #2c2c2e, 0 40px 120px rgba(0,0,0,0.65), 0 0 120px rgba(232,201,109,0.10); }
+.phone .screen { border-radius: 7.2% / 3.4%; overflow: hidden; background: #000; position: relative; }
+.phone .screen img { width: 100%; display: block; }
+.phone .notch { position: absolute; top: 1.4%; left: 50%; transform: translateX(-50%); width: 30%; height: 2.6%; background: #000; border-radius: 999px; z-index: 2; }
+.tv { position: absolute; background: #111; padding: 1.1%; border-radius: 14px; box-shadow: 0 0 0 2px #262626, 0 40px 120px rgba(0,0,0,0.7); }
+.tv img { width: 100%; display: block; border-radius: 4px; }
+.tv .stand { position: absolute; left: 50%; bottom: -46px; width: 22%; height: 46px; transform: translateX(-50%);
+	background: linear-gradient(#1a1a1a, #0d0d0d); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+.browser { position: absolute; background: #1b1b1b; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px #2a2a2a, 0 40px 120px rgba(0,0,0,0.65); }
+.browser .bar { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #202020; }
+.browser .bar i { width: 12px; height: 12px; border-radius: 50%; background: #3a3a3a; display: block; }
+.browser .bar span { margin-left: 18px; flex: 1; max-width: 420px; height: 26px; border-radius: 8px; background: #2a2a2a; color: #9a968e; font-size: 14px; display: flex; align-items: center; padding: 0 12px; }
+.browser img { width: 100%; display: block; }
+.steps { display: flex; flex-direction: column; }
+.step { display: flex; align-items: center; background: var(--card); border: 1px solid #242424; border-radius: 28px; }
+.step b { font-family: "Bebas Neue"; font-weight: 400; color: var(--bg); background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step span { display: flex; flex-direction: column; }
+.step strong { font-weight: 600; color: var(--cream); }
+.step small { color: var(--muted); }
+.games { display: flex; flex-wrap: wrap; }
+.games span { border: 2px solid #2c2c2c; border-radius: 999px; background: #141414; font-weight: 600; }
+.games span.hl { border-color: rgba(232,201,109,0.6); color: var(--gold); }
+.qr { background: #fff; border-radius: 24px; padding: 18px; }
+.qr img { width: 100%; display: block; }
+.free { display: inline-block; background: var(--gold); color: var(--bg); font-weight: 700; border-radius: 999px; letter-spacing: 0.04em; }
+.chip-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.chip { border: 2px solid #2e2e2e; color: #c9c5bd; border-radius: 999px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const PODIUM = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="44" width="27" height="48" rx="4" fill="#e8c96d" opacity="0.75"/><rect x="36.5" y="20" width="27" height="72" rx="4" fill="#e8c96d"/><rect x="67" y="58" width="27" height="34" rx="4" fill="#e8c96d" opacity="0.55"/><circle cx="50" cy="9" r="6" fill="#e8c96d"/></svg>`;
+const brand = (size) => `<div class="brand" style="font-size:${size}px">${PODIUM}<span>Leaderboards</span></div>`;
+const url = (size) => `<div class="url" style="font-size:${size}px">leaderboards.vrionides.com</div>`;
+const phone = (img, { left, top, width, rotate = 0 }) =>
+	`<div class="phone" style="left:${left}px;top:${top}px;width:${width}px;transform:rotate(${rotate}deg)"><div class="screen"><div class="notch"></div><img src="../shots/${img}.png"></div></div>`;
+const tv = (img, { left, top, width }) => `<div class="tv" style="left:${left}px;top:${top}px;width:${width}px"><img src="../shots/${img}.png"><div class="stand"></div></div>`;
+const browser = (img, { left, top, width }) => `<div class="browser" style="left:${left}px;top:${top}px;width:${width}px"><div class="bar"><i></i><i></i><i></i><span>leaderboards.vrionides.com</span></div><img src="../shots/${img}.png"></div>`;
+const abs = (html, style) => `<div style="position:absolute;${style}">${html}</div>`;
+
+// Portrait post: text block on top, phone bleeding off the bottom.
+const post = ({ kicker, title, sub, img, light }) => ({ w: 1080, h: 1350, html: `<div class="frame${light ? " light" : ""}" style="width:1080px;height:1350px">
+	${abs(brand(40), "left:80px;top:72px")}
+	${abs(`<div class="kicker" style="font-size:26px;margin-bottom:22px">${kicker}</div><h1 style="font-size:132px">${title}</h1><p class="sub" style="font-size:36px;margin-top:26px;max-width:860px">${sub}</p>`, "left:80px;top:170px;right:80px")}
+	${phone(img, { left: 250, top: 700, width: 580 })}
+</div>` });
+
+const story = ({ kicker, title, sub, img }) => ({ w: 1080, h: 1920, html: `<div class="frame" style="width:1080px;height:1920px">
+	${abs(brand(46), "left:80px;top:130px")}
+	${abs(`<div class="kicker" style="font-size:28px;margin-bottom:24px">${kicker}</div><h1 style="font-size:150px">${title}</h1><p class="sub" style="font-size:40px;margin-top:28px;max-width:900px">${sub}</p><div style="margin-top:40px">${url(34)}</div>`, "left:80px;top:250px;right:80px")}
+	${phone(img, { left: 190, top: 960, width: 700 })}
+</div>` });
+
+const landscape = ({ kicker, title, sub, right, w = 1200, h = 675 }) => ({ w, h, html: `<div class="frame" style="width:${w}px;height:${h}px">
+	${abs(brand(28), "left:64px;top:56px")}
+	${abs(`<div class="kicker" style="font-size:18px;margin-bottom:16px">${kicker}</div><h1 style="font-size:96px">${title}</h1><p class="sub" style="font-size:24px;margin-top:20px;max-width:470px">${sub}</p><div style="margin-top:30px">${url(20)}</div>`, `left:64px;top:${Math.round(h * 0.2)}px;width:${Math.round(w * 0.44)}px`)}
+	${right}
+</div>` });
+
+const FRAMES = {
+	// ── Feed posts (Instagram / Facebook, 4:5) ─────────────────────────
+	"post-1-who-is-best": post({ kicker: "The group chat argument, settled", title: "Who's <em>actually</em><br>the best?", sub: "Log every game. Elo ratings do the rest.", img: "phone-standings" }),
+	"post-2-feed": post({ kicker: "Photos · comments · reactions", title: "Every game<br>gets a <em>story</em>", sub: "Add photos to results and let everyone pile in on the comments.", img: "phone-feed" }),
+	"post-3-whod-win": post({ kicker: "Before the next frame", title: "<em>Who'd win?</em>", sub: "See the odds for any two players, worked out from your real results.", img: "phone-predictor" }),
+	"post-4-tournament": post({ kicker: "Knockouts made easy", title: "Run a cup in<br><em>two minutes</em>", sub: "Pick the players, it seeds the bracket by rating. Results count towards Elo.", img: "phone-tournament" }),
+	"post-5-light": post({ kicker: "Light or dark, any phone", title: "No app.<br><em>Just a link.</em>", sub: "Share it in the group chat. Everyone can see the table straight away.", img: "phone-standings-light", light: true }),
+	"post-6-any-game": { w: 1080, h: 1350, html: `<div class="frame" style="width:1080px;height:1350px">
+		${abs(brand(40), "left:80px;top:72px")}
+		${abs(`<div class="kicker" style="font-size:26px;margin-bottom:22px">If you keep score, it works</div><h1 style="font-size:150px">Any game.<br><em>One table.</em></h1>`, "left:80px;top:170px;right:80px")}
+		${abs(`<div class="games" style="gap:18px">${["Pool", "Darts", "Table tennis", "Chess", "Padel", "Squash", "Board games", "Console football", "Racing games", "Backgammon", "Golf", "Cards", "Anything else"].map((g, i) => `<span class="${i % 4 === 0 ? "hl" : ""}" style="font-size:36px;padding:14px 28px">${g}</span>`).join("")}</div>`, "left:80px;top:560px;right:80px")}
+		${abs(`<p class="sub" style="font-size:34px">Free · No sign-up · Works on any phone</p><div style="margin-top:26px">${url(30)}</div>`, "left:80px;bottom:90px;right:80px")}
+	</div>` },
+	"post-7-how-it-works": { w: 1080, h: 1350, html: `<div class="frame" style="width:1080px;height:1350px">
+		${abs(brand(40), "left:80px;top:72px")}
+		${abs(`<div class="kicker" style="font-size:26px;margin-bottom:22px">Set up before the next game</div><h1 style="font-size:150px">Three <em>steps</em></h1>`, "left:80px;top:170px;right:80px")}
+		${abs(`<div class="steps" style="gap:26px">${[
+			["Create a board", "Name it, set a password. Seconds."],
+			["Drop the link in the chat", "No app to install, no accounts."],
+			["Log games", "The table, ratings and streaks update instantly."],
+		].map(([t, s], i) => `<div class="step" style="gap:30px;padding:34px 38px"><b style="width:84px;height:84px;font-size:56px">${i + 1}</b><span><strong style="font-size:42px">${t}</strong><small style="font-size:30px;margin-top:6px">${s}</small></span></div>`).join("")}</div>`, "left:80px;top:470px;right:80px")}
+		${abs(`<span class="free" style="font-size:30px;padding:14px 30px">FREE</span>`, "left:80px;bottom:96px")}
+		${abs(url(30), "right:80px;bottom:90px")}
+	</div>` },
+	"post-8-tv": { w: 1080, h: 1350, html: `<div class="frame" style="width:1080px;height:1350px">
+		${abs(brand(40), "left:80px;top:72px")}
+		${abs(`<div class="kicker" style="font-size:26px;margin-bottom:22px">For the pub, the office, the clubhouse</div><h1 style="font-size:140px">Put it on the<br><em>big screen</em></h1><p class="sub" style="font-size:36px;margin-top:26px;max-width:880px">TV mode shows the live table and latest results, and refreshes itself.</p><div style="margin-top:34px">${url(30)}</div>`, "left:80px;top:170px;right:80px")}
+		${tv("tv", { left: 60, top: 790, width: 960 })}
+	</div>` },
+
+	// ── Stories (9:16) ─────────────────────────────────────────────────
+	"story-1-who-is-best": story({ kicker: "The group chat argument, settled", title: "Who's <em>actually</em><br>the best?", sub: "Log every game. Elo ratings do the rest. Free.", img: "phone-standings" }),
+	"story-2-feed": story({ kicker: "Photos · comments · reactions", title: "Every game<br>gets a <em>story</em>", sub: "Your group's results, with the banter attached.", img: "phone-feed" }),
+	"story-3-add-game": story({ kicker: "Ten seconds after the game", title: "Log it.<br><em>Done.</em>", sub: "Names, scores, an optional photo. The table updates for everyone.", img: "phone-add-game" }),
+
+	// ── Landscape (X / LinkedIn / Facebook link posts) ─────────────────
+	"landscape-1-hero": landscape({ kicker: "Free for any group", title: "Your group's<br><em>leaderboard</em>", sub: "Log games, track Elo ratings and settle who's really the best.",
+		right: browser("desktop-board", { left: 640, top: 110, width: 820 }) + phone("phone-standings", { left: 930, top: 250, width: 240 }) }),
+	"landscape-2-tv": landscape({ kicker: "TV mode", title: "Put it on the<br><em>big screen</em>", sub: "Live standings and results for the pub, office or clubhouse.",
+		right: tv("tv", { left: 600, top: 150, width: 720 }) }),
+	"landscape-3-feed": landscape({ kicker: "Photos · comments · reactions", title: "Every game<br>gets a <em>story</em>", sub: "Results with photos, comments and reactions from the whole group.",
+		right: phone("phone-feed", { left: 640, top: 90, width: 300, rotate: -4 }) + phone("phone-standings", { left: 870, top: 150, width: 300, rotate: 4 }) }),
+
+	// ── Profile picture and banners ────────────────────────────────────
+	"profile-picture": { w: 1080, h: 1080, html: `<div class="frame" style="width:1080px;height:1080px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%, #1d1a12, #0d0d0d 70%)">
+		<div style="width:560px;height:560px">${PODIUM}</div></div>` },
+	"banner-x": { w: 1500, h: 500, html: `<div class="frame" style="width:1500px;height:500px">
+		${abs(`<div style="width:120px;height:120px">${PODIUM}</div>`, "left:420px;top:120px")}
+		${abs(`<h1 style="font-size:130px;letter-spacing:0.06em">Leader<em>boards</em></h1><p class="sub" style="font-size:30px;margin-top:10px">Log games. Track Elo. Settle it. Free for any group.</p>`, "left:570px;top:110px")}
+		${abs(url(22), "right:60px;bottom:40px")}
+	</div>` },
+	"banner-wide": { w: 1584, h: 396, html: `<div class="frame" style="width:1584px;height:396px">
+		${abs(`<div style="width:96px;height:96px">${PODIUM}</div>`, "left:120px;top:150px")}
+		${abs(`<h1 style="font-size:110px;letter-spacing:0.06em">Leader<em>boards</em></h1><p class="sub" style="font-size:26px;margin-top:8px">Your group's leaderboard for any game. Free.</p>`, "left:240px;top:120px")}
+		${phone("phone-standings", { left: 1180, top: 40, width: 250, rotate: 6 })}
+	</div>` },
+
+	// ── Product Hunt gallery (1270x760) ─────────────────────────────────
+	"producthunt-1-hero": landscape({ w: 1270, h: 760, kicker: "Free for any group", title: "Your group's<br><em>leaderboard</em>", sub: "Log any game from a link. Elo ratings, streaks, seasons and a feed with photos.",
+		right: browser("desktop-board", { left: 660, top: 120, width: 860 }) + phone("phone-feed", { left: 980, top: 260, width: 250 }) }),
+	"producthunt-2-feed": landscape({ w: 1270, h: 760, kicker: "A social feed for results", title: "Every game<br>gets a <em>story</em>", sub: "Photos, comments and reactions on every match.",
+		right: phone("phone-feed", { left: 650, top: 100, width: 300, rotate: -3 }) + phone("phone-profile", { left: 900, top: 150, width: 300, rotate: 3 }) }),
+	"producthunt-3-tv": landscape({ w: 1270, h: 760, kicker: "TV mode", title: "Built for<br>the <em>big screen</em>", sub: "Live standings and results for pubs, offices and clubs. Refreshes itself.",
+		right: tv("tv", { left: 610, top: 170, width: 760 }) }),
+	"producthunt-4-tournament": landscape({ w: 1270, h: 760, kicker: "Tournaments, seasons, predictions", title: "More than<br>a <em>table</em>", sub: "Knockout brackets, seasons with past champions, and \"who'd win?\" odds.",
+		right: phone("phone-tournament", { left: 640, top: 110, width: 290, rotate: -3 }) + phone("phone-predictor", { left: 910, top: 160, width: 290, rotate: 3 }) }),
+
+	// ── Video layers (1080x1920; "vid-" frames have transparent backgrounds) ──
+	"vid-bg": { w: 1080, h: 1920, html: `<div class="frame" style="width:1080px;height:1920px">
+		${abs(brand(46), "left:80px;top:110px")}
+		<div style="position:absolute;left:214px;top:754px;width:652px;height:1088px;border-radius:70px;box-shadow:0 40px 140px rgba(0,0,0,0.7),0 0 160px rgba(232,201,109,0.12)"></div>
+	</div>` },
+	"vid-bezel": { w: 1080, h: 1920, html: `<div style="position:absolute;left:214px;top:754px;width:652px;height:1088px;border:16px solid #1c1c1e;border-radius:70px;box-shadow:0 0 0 2px #2c2c2e"></div>
+		<div style="position:absolute;left:446px;top:784px;width:188px;height:30px;border-radius:999px;background:#000"></div>` },
+	...Object.fromEntries([
+		["vid-cap-1", "The group chat argument", "Who's <em>actually</em><br>the best?"],
+		["vid-cap-2", "After every game", "Log it in<br><em>seconds</em>"],
+		["vid-cap-3", "Instantly, for everyone", "The table<br><em>updates</em>"],
+		["vid-cap-4", "Photos · comments · reactions", "Every game<br>gets a <em>story</em>"],
+	].map(([id, k, t]) => [id, { w: 1080, h: 1920, html: abs(`<div class="kicker" style="font-size:30px;margin-bottom:24px">${k}</div><h1 style="font-size:160px">${t}</h1>`, "left:80px;top:230px;right:80px") }])),
+	"vid-end": { w: 1080, h: 1920, html: `<div class="frame" style="width:1080px;height:1920px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+		<div style="width:260px;height:260px;margin-bottom:70px">${PODIUM}</div>
+		<h1 style="font-size:210px">Settle it<br><em>properly.</em></h1>
+		<p class="sub" style="font-size:46px;margin-top:40px">Free · No app · No sign-up</p>
+		<div style="margin-top:70px">${url(44)}</div>
+	</div>` },
+
+	// ── Posters (A4 at 300dpi) ─────────────────────────────────────────
+	"poster-pub": { w: 2480, h: 3508, html: `<div class="frame" style="width:2480px;height:3508px">
+		${abs(brand(110), "left:200px;top:200px")}
+		${abs(`<h1 style="font-size:520px;line-height:0.86">Who runs<br><em>this table?</em></h1><p class="sub" style="font-size:96px;margin-top:80px;max-width:2000px">Pool, darts, cards, whatever you play in here. Start a free leaderboard and settle it properly.</p>`, "left:200px;top:480px;right:200px")}
+		${abs(`<div class="qr" style="width:900px;border-radius:60px;padding:50px"><img src="qr-site.svg"></div>`, "left:200px;bottom:330px")}
+		${abs(`<p style="font-size:110px;font-weight:700;line-height:1.1">Scan to start<br>your group's board</p><p class="sub" style="font-size:72px;margin-top:40px">Free · No app · No sign-up</p><p style="font-size:64px;margin-top:60px;color:#e8c96d;font-weight:600">leaderboards.vrionides.com</p>`, "left:1220px;bottom:420px;right:160px")}
+	</div>` },
+	"poster-office": { w: 2480, h: 3508, html: `<div class="frame light" style="width:2480px;height:3508px">
+		${abs(brand(110), "left:200px;top:200px")}
+		${abs(`<h1 style="font-size:480px;line-height:0.86">Settle the<br><em>office</em><br>rivalry</h1><p class="sub" style="font-size:92px;margin-top:80px;max-width:2000px">Table tennis, pool, darts, chess. Log games from your phone and see who's top.</p>`, "left:200px;top:470px;right:200px")}
+		${abs(`<div class="qr" style="width:860px;border-radius:60px;padding:50px;box-shadow:0 0 0 6px #e4ddd0"><img src="qr-site.svg"></div>`, "left:200px;bottom:300px")}
+		${abs(`<p style="font-size:104px;font-weight:700;line-height:1.1">Scan to start<br>your board</p><p class="sub" style="font-size:70px;margin-top:40px">Free · No app · No sign-up</p><p style="font-size:62px;margin-top:60px;color:#9a7818;font-weight:600">leaderboards.vrionides.com</p>`, "left:1180px;bottom:400px;right:160px")}
+	</div>` },
+	"poster-board-example": { w: 2480, h: 3508, html: `<div class="frame" style="width:2480px;height:3508px">
+		${abs(brand(110), "left:200px;top:200px")}
+		${abs(`<div class="kicker" style="font-size:90px;margin-bottom:60px">Thursday Pool Club</div><h1 style="font-size:440px;line-height:0.86">Played<br>a <em>game?</em></h1><p class="sub" style="font-size:96px;margin-top:70px;max-width:2000px">Scan the code and log it. The table updates for everyone.</p>`, "left:200px;top:470px;right:200px")}
+		${abs(`<div class="qr" style="width:1100px;border-radius:70px;padding:60px"><img src="qr-board.svg"></div>`, "left:690px;bottom:280px")}
+	</div>` },
+};
+
+const id = new URLSearchParams(location.search).get("frame");
+if (id === "__list") {
+	document.title = JSON.stringify(Object.fromEntries(Object.entries(FRAMES).map(([k, f]) => [k, [f.w, f.h]])));
+} else {
+	const f = FRAMES[id];
+	if (id.startsWith("vid-") && id !== "vid-bg" && id !== "vid-end") {
+		document.documentElement.style.background = "transparent";
+		document.body.style.background = "transparent";
+	}
+	document.getElementById("root").innerHTML = f.html;
+	document.title = "ready";
+}
+</script>
+</body>
+</html>

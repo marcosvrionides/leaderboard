@@ -47,6 +47,27 @@ class ShareControllerTests {
         assertEquals("Season 2: B leads with 1016 Elo · 1 match · 2 players", ShareController.describe(s));
     }
 
+    @Test
+    void previewDescribesTheLeaderByTheBoardsRanking() {
+        Leaderboard board = board("Backgammon");
+        // B wins more matches; A has the higher Elo after beating B in the last game.
+        Match m1 = match("B", 3, "A", 0);
+        Match m2 = match("B", 3, "A", 1);
+        Match m3 = match("A", 3, "B", 0);
+        m1.setTimestamp(1);
+        m2.setTimestamp(2);
+        m3.setTimestamp(3);
+        List<Match> games = List.of(m1, m2, m3);
+
+        board.setRankBy(RankBy.MATCH_WINS);
+        assertEquals("B leads with 2 wins · 3 matches · 2 players",
+                ShareController.describe(BoardSummary.of(board, games)));
+
+        board.setRankBy(RankBy.GAME_WINS);
+        assertEquals("B leads with 6 games · 3 matches · 2 players",
+                ShareController.describe(BoardSummary.of(board, games)));
+    }
+
     private static Match match(String a, int sa, String b, int sb) {
         Match m = new Match();
         m.setId(1L);

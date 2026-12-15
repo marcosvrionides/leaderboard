@@ -76,9 +76,19 @@ public class ShareController {
                     ? "Season " + s.season() + " has just started. Join in and get on the board!"
                     : "No games yet. Join in and get on the board!";
         }
-        return String.format("%s%s leads with %d Elo · %d %s · %d players", season,
-                s.leader(), s.leaderRating(), s.matchCount(), s.matchCount() == 1 ? "match" : "matches",
+        return String.format("%s%s leads with %s · %d %s · %d players", season,
+                s.leader(), score(s), s.matchCount(), s.matchCount() == 1 ? "match" : "matches",
                 s.playerCount());
+    }
+
+    /** The leader's score in the board's own ranking, worded like the app's share text. */
+    private static String score(BoardSummary s) {
+        long n = s.leaderScore();
+        return switch (s.rankBy()) {
+            case MATCH_WINS -> n + (n == 1 ? " win" : " wins");
+            case GAME_WINS -> n + (n == 1 ? " game" : " games");
+            case ELO -> n + " Elo";
+        };
     }
 
     // Every interpolated value is HTML-escaped; board names are user input.

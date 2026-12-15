@@ -96,4 +96,16 @@ class PhotoProcessorTests {
                 () -> PhotoProcessor.readLimited(new ByteArrayInputStream(big)));
         assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, ex.getStatus());
     }
+
+    @Test
+    void logosKeepTransparencyAndAreSmall() throws IOException {
+        BufferedImage logo = new BufferedImage(1000, 500, BufferedImage.TYPE_INT_ARGB);
+        logo.setRGB(10, 10, 0xFFFF0000);
+        PhotoProcessor.Processed out = PhotoProcessor.processLogo(png(logo));
+        assertTrue(PhotoProcessor.isPng(out.jpeg()), "stored as PNG");
+        assertEquals(256, out.width());
+        assertEquals(128, out.height());
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(out.jpeg()));
+        assertEquals(0, (decoded.getRGB(200, 100) >>> 24), "transparent areas stay transparent");
+    }
 }

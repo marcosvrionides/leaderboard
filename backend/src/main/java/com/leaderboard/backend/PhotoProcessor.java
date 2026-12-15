@@ -77,6 +77,38 @@ public final class PhotoProcessor {
         return new Processed(encodeJpeg(out), width, height);
     }
 
+    /** Longest side of a board logo. */
+    public static final int LOGO_SIDE = 256;
+
+    /**
+     * Logos keep their transparency, so they're stored as PNG (at most
+     * 256px), re-encoded like photos so no hidden metadata survives.
+     */
+    public static Processed processLogo(byte[] input) {
+        if (!isJpeg(input) && !isPng(input)) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Logos must be a JPEG or PNG image.");
+        }
+        BufferedImage source = decode(input);
+        double scale = Math.min(1.0, (double) LOGO_SIDE / Math.max(source.getWidth(), source.getHeight()));
+        int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
+        BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(source, 0, 0, width, height, null);
+        } finally {
+            g.dispose();
+        }
+        try (ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            ImageIO.write(out, "png", bytes);
+            return new Processed(bytes.toByteArray(), width, height);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Couldn't save that logo.");
+        }
+    }
+
     static boolean isJpeg(byte[] b) {
         return b.length > 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
     }

@@ -42,7 +42,7 @@ class LeaderboardControllerTests {
         when(boards.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(matches.findAllWithParticipants()).thenReturn(List.of());
         LeaderboardController controller = new LeaderboardController(
-                boards, matches, encoder, new BoardAccess(boards, encoder));
+                boards, matches, encoder, new BoardAccess(boards, encoder), new ProGate(BillingTestSettings.off()));
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 

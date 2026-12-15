@@ -22,13 +22,15 @@ public class LeaderboardController {
     private final MatchRepository matchRepository;
     private final PasswordEncoder passwordEncoder;
     private final BoardAccess boardAccess;
+    private final ProGate proGate;
 
     public LeaderboardController(LeaderboardRepository repository, MatchRepository matchRepository,
-                                 PasswordEncoder passwordEncoder, BoardAccess boardAccess) {
+                                 PasswordEncoder passwordEncoder, BoardAccess boardAccess, ProGate proGate) {
         this.repository = repository;
         this.matchRepository = matchRepository;
         this.passwordEncoder = passwordEncoder;
         this.boardAccess = boardAccess;
+        this.proGate = proGate;
     }
 
     /**
@@ -59,7 +61,7 @@ public class LeaderboardController {
             @RequestBody VisibilityRequest request) {
         Leaderboard board = boardAccess.requireWithPassword(name, password);
         board.setUnlisted(request.unlisted());
-        return BoardDetails.of(repository.save(board));
+        return BoardDetails.of(repository.save(board), proGate);
     }
 
     public record RankingRequest(
@@ -74,12 +76,12 @@ public class LeaderboardController {
             @Valid @RequestBody RankingRequest request) {
         Leaderboard board = boardAccess.requireWithPassword(name, password);
         board.setRankBy(request.rankBy());
-        return BoardDetails.of(repository.save(board));
+        return BoardDetails.of(repository.save(board), proGate);
     }
 
     @GetMapping("/{name}")
     public BoardDetails get(@PathVariable String name) {
-        return BoardDetails.of(boardAccess.require(name));
+        return BoardDetails.of(boardAccess.require(name), proGate);
     }
 
     /**
@@ -99,7 +101,7 @@ public class LeaderboardController {
         }
         board.setCurrentSeason(season + 1);
         board.setCurrentSeasonStartedAt(System.currentTimeMillis());
-        return BoardDetails.of(repository.save(board));
+        return BoardDetails.of(repository.save(board), proGate);
     }
 
     @PostMapping

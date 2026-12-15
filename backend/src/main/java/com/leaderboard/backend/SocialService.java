@@ -27,13 +27,15 @@ public class SocialService {
     private final PhotoRepository photos;
     private final CommentRepository comments;
     private final ReactionRepository reactions;
+    private final ProGate pro;
 
     public SocialService(MatchRepository matches, PhotoRepository photos, CommentRepository comments,
-                         ReactionRepository reactions) {
+                         ReactionRepository reactions, ProGate pro) {
         this.matches = matches;
         this.photos = photos;
         this.comments = comments;
         this.reactions = reactions;
+        this.pro = pro;
     }
 
     // ── What the feed returns ────────────────────────────────────────────
@@ -114,6 +116,13 @@ public class SocialService {
         if (photos.countByMatchId(match.getId()) >= MAX_PHOTOS_PER_MATCH) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "A match can have up to " + MAX_PHOTOS_PER_MATCH + " photos.");
+        }
+        Long boardLimit = pro.photoLimit(match.getLeaderboard());
+        if (boardLimit != null && photos.countByMatchLeaderboardName(match.getLeaderboard().getName()) >= boardLimit) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, pro.isPro(match.getLeaderboard())
+                    ? "This board has reached its " + boardLimit + " photos. Delete some to add more."
+                    : "This board has reached its " + boardLimit
+                            + " free photos. Upgrade to Leaderboards Pro for up to " + ProGate.PRO_PHOTO_LIMIT + ".");
         }
         PhotoProcessor.Processed processed = PhotoProcessor.process(upload);
         MatchPhoto photo = new MatchPhoto();

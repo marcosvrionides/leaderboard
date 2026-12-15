@@ -1,5 +1,6 @@
 package com.leaderboard.backend;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -39,6 +40,35 @@ public class Leaderboard {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Enumerated(EnumType.STRING)
     private RankBy rankBy;
+
+    // ── Leaderboards Pro (all nullable, so the columns add cleanly) ───────
+    // Never in API responses directly: BoardDetails exposes what's needed.
+
+    /** "pro" while the board has Pro; null otherwise. */
+    @JsonIgnore
+    @Column(length = 10)
+    private String plan;
+
+    /** If set, Pro ends at this time (a cancelled subscription runs to the end of its period). */
+    @JsonIgnore
+    private Long proUntil;
+
+    @JsonIgnore
+    @Column(length = 64)
+    private String stripeCustomerId;
+
+    @JsonIgnore
+    @Column(length = 64)
+    private String stripeSubscriptionId;
+
+    /** Pro branding: one of BoardBranding.ACCENTS, or null for the default. */
+    @JsonIgnore
+    @Column(length = 16)
+    private String accent;
+
+    /** When the board's logo last changed (null = no logo); used to bust caches. */
+    @JsonIgnore
+    private Long logoUpdatedAt;
 
     public String getName() {
         return name;
@@ -86,5 +116,65 @@ public class Leaderboard {
 
     public void setCurrentSeasonStartedAt(Long currentSeasonStartedAt) {
         this.currentSeasonStartedAt = currentSeasonStartedAt;
+    }
+
+    /** Whether the board has Pro right now. */
+    @JsonIgnore
+    public boolean isPro() {
+        return "pro".equals(plan) && (proUntil == null || proUntil > System.currentTimeMillis());
+    }
+
+    @JsonIgnore
+    public String getPlan() {
+        return plan;
+    }
+
+    public void setPlan(String plan) {
+        this.plan = plan;
+    }
+
+    @JsonIgnore
+    public Long getProUntil() {
+        return proUntil;
+    }
+
+    public void setProUntil(Long proUntil) {
+        this.proUntil = proUntil;
+    }
+
+    @JsonIgnore
+    public String getStripeCustomerId() {
+        return stripeCustomerId;
+    }
+
+    public void setStripeCustomerId(String stripeCustomerId) {
+        this.stripeCustomerId = stripeCustomerId;
+    }
+
+    @JsonIgnore
+    public String getStripeSubscriptionId() {
+        return stripeSubscriptionId;
+    }
+
+    public void setStripeSubscriptionId(String stripeSubscriptionId) {
+        this.stripeSubscriptionId = stripeSubscriptionId;
+    }
+
+    @JsonIgnore
+    public String getAccent() {
+        return accent;
+    }
+
+    public void setAccent(String accent) {
+        this.accent = accent;
+    }
+
+    @JsonIgnore
+    public Long getLogoUpdatedAt() {
+        return logoUpdatedAt;
+    }
+
+    public void setLogoUpdatedAt(Long logoUpdatedAt) {
+        this.logoUpdatedAt = logoUpdatedAt;
     }
 }

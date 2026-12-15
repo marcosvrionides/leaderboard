@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+	Link,
+	useNavigate,
+	useParams,
+	useSearchParams,
+} from "react-router-dom";
 import {
 	computeStandings,
 	computeTrends,
@@ -37,7 +42,55 @@ import CreateTournamentModal from "../Tournament/CreateTournamentModal";
 import TournamentList from "../Tournament/TournamentList";
 import "../Tournament/Tournament.css";
 import { apiFetch, seg } from "../api";
+import {
+	downloadFile,
+	logoUrl,
+	matchesToCsv,
+	useBillingConfig,
+	useBoardAccent,
+} from "../billing";
+import ProModal from "./ProModal";
+import BrandingModal from "./BrandingModal";
 import "./LeaderboardDrillDown.css";
+
+// Links can open the board with ?add=1 (the TV's QR code: opens "Add Game")
+// or ?pro=welcome (back from Stripe Checkout). Read once, then tidied away.
+const useEntryParams = () => {
+	const [params, setParams] = useSearchParams();
+	const [entry] = useState(() => ({
+		add: params.get("add") === "1",
+		welcome: params.get("pro") === "welcome",
+	}));
+	useEffect(() => {
+		if (!entry.add && !entry.welcome) return;
+		setParams(
+			(p) => {
+				p.delete("add");
+				p.delete("pro");
+				return p;
+			},
+			{ replace: true },
+		);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+	return entry;
+};
+
+// After Checkout: show a thank-you and check until Stripe's webhook has
+// switched Pro on (usually a second or two).
+const useProWelcome = (welcome, isPro, reloadBoard) => {
+	useEffect(() => {
+		if (!welcome || isPro) return;
+		let tries = 0;
+		const timer = setInterval(() => {
+			tries += 1;
+			reloadBoard();
+			if (tries >= 15) clearInterval(timer);
+		}, 2000);
+		return () => clearInterval(timer);
+	}, [welcome, isPro, reloadBoard]);
+	return welcome;
+};
 
 export const LeaderboardDrillDown = () => {
 	const { name } = useParams();
@@ -50,6 +103,10 @@ export const LeaderboardDrillDown = () => {
 	const { social, reload: reloadSocial, setReactions } = useBoardSocial(name);
 	const { board, notFound, reload: reloadBoard } = useBoard(name);
 	const currentSeason = board.currentSeason;
+	const billing = useBillingConfig();
+	useBoardAccent(board.pro ? board.accent : null);
+	const entry = useEntryParams();
+	const welcome = useProWelcome(entry.welcome, board.pro, reloadBoard);
 	// The board's default order (set from Manage) is used for anything
 	// shared: the leader, champions, share text. The standings follow the
 	// viewer's own choice, which only changes their view and isn't saved.
@@ -58,7 +115,7 @@ export const LeaderboardDrillDown = () => {
 	const season = useSeasonSelection(currentSeason);
 	const { isFavourite, toggleFavourite } = useFavourites();
 	const starred = isFavourite(name);
-	const [addOpen, setAddOpen] = useState(false);
+	const [addOpen, setAddOpen] = useState(entry.add);
 	const [matchToDelete, setMatchToDelete] = useState(null);
 	const [eloInfoOpen, setEloInfoOpen] = useState(false);
 	const closeEloInfo = useCallback(() => setEloInfoOpen(false), []);
@@ -179,7 +236,16 @@ export const LeaderboardDrillDown = () => {
 						</button>
 					</div>
 				</div>
-				<h1 className="drill-title">{name}</h1>
+				<div className="drill-title-row">
+					{board.pro && board.logoVersion && (
+						<img
+							className="drill-logo"
+							src={logoUrl(name, board.logoVersion)}
+							alt=""
+						/>
+					)}
+					<h1 className="drill-title">{name}</h1>
+				</div>
 				<div className="drill-subtitle-row">
 					{hasSeasons && (
 						<SeasonPicker
@@ -187,6 +253,14 @@ export const LeaderboardDrillDown = () => {
 							selected={season.selected}
 							onSelect={season.select}
 						/>
+					)}
+					{board.pro && (
+						<span
+							className="pro-badge"
+							title="This board has Leaderboards Pro"
+						>
+							PRO
+						</span>
 					)}
 					{board.unlisted && (
 						<span
@@ -205,6 +279,24 @@ export const LeaderboardDrillDown = () => {
 					</p>
 				</div>
 			</div>
+
+			{welcome && (
+				<div className="season-banner pro-welcome" role="status">
+					<span>
+						{board.pro
+							? "🎉 Pro is on. Add your logo and colours from Manage → Branding."
+							: "Thanks! Your payment went through. Pro switches on in a few seconds…"}
+					</span>
+					{board.pro && (
+						<button
+							type="button"
+							onClick={() => setManageDialog("branding")}
+						>
+							Add branding
+						</button>
+					)}
+				</div>
+			)}
 
 			{viewingPast && (
 				<div className="season-banner">
@@ -377,6 +469,54 @@ export const LeaderboardDrillDown = () => {
 				<ManageBoardModal
 					onClose={closeManage}
 					actions={[
+						...(billing.enabled
+							? [
+									{
+										id: "pro",
+										title: board.pro
+											? "Leaderboards Pro ✓"
+											: "Upgrade to Pro",
+										description: board.pro
+											? board.hasSubscription
+												? "Manage your subscription, payment card and invoices."
+												: "Pro is on for this board."
+											: "Your logo and colours, a scan-to-play QR on the TV, more photos and CSV export.",
+										onSelect: () => setManageDialog("pro"),
+									},
+									{
+										id: "branding",
+										title: "Branding",
+										description: board.pro
+											? "Add your logo and pick an accent colour."
+											: "Pro: add your logo and pick an accent colour.",
+										onSelect: () =>
+											setManageDialog(
+												board.pro ? "branding" : "pro",
+											),
+									},
+									{
+										id: "export",
+										title: "Export results (CSV)",
+										description: board.pro
+											? "Download every game as a spreadsheet."
+											: "Pro: download every game as a spreadsheet.",
+										disabled:
+											board.pro &&
+											!(allMatches?.length > 0),
+										onSelect: () => {
+											if (!board.pro) {
+												setManageDialog("pro");
+												return;
+											}
+											downloadFile(
+												`${name.replace(/[^\w -]+/g, "").trim() || "leaderboard"} results.csv`,
+												matchesToCsv(allMatches),
+											);
+											setManageDialog(null);
+										},
+									},
+								]
+							: []),
 						{
 							id: "tv",
 							title: "TV display",
@@ -429,6 +569,27 @@ export const LeaderboardDrillDown = () => {
 							onSelect: () => setManageDialog("season"),
 						},
 					]}
+				/>
+			)}
+
+			{manageDialog === "pro" && (
+				<ProModal
+					board={name}
+					details={board}
+					config={billing}
+					onClose={closeManage}
+				/>
+			)}
+
+			{manageDialog === "branding" && (
+				<BrandingModal
+					board={name}
+					details={board}
+					onClose={closeManage}
+					onSaved={() => {
+						setManageDialog(null);
+						reloadBoard();
+					}}
 				/>
 			)}
 

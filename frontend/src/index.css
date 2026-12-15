@@ -84,6 +84,109 @@
   --modal-bg:      rgba(0,0,0,0.4);
   --scrollbar:     #cfc8b8;
 }
+/* ── Pro board accents ─────────────────────────────
+   Set on <html data-accent="…"> while a Pro board is shown. Each ink
+   colour has at least 4.5:1 contrast on its theme's background. */
+html[data-accent="coral"] {
+  --accent:       #f2896b;
+  --accent-hover: #f59c82;
+  --accent-ink:   #f2896b;
+  --accent-a10:   rgba(242,137,107,0.10);
+  --accent-a20:   rgba(242,137,107,0.20);
+  --accent-a34:   rgba(242,137,107,0.34);
+  --accent-a53:   rgba(242,137,107,0.53);
+  --rank-1-bg:    rgba(242,137,107,0.13);
+  --rank-1-color: #f2896b;
+}
+html[data-theme="light"][data-accent="coral"] {
+  --accent-ink:   #b4462a;
+  --accent-a10:   rgba(180,70,42,0.10);
+  --accent-a20:   rgba(180,70,42,0.20);
+  --accent-a34:   rgba(180,70,42,0.34);
+  --accent-a53:   rgba(180,70,42,0.53);
+  --rank-1-bg:    rgba(180,70,42,0.12);
+  --rank-1-color: #b4462a;
+}
+html[data-accent="teal"] {
+  --accent:       #4cc7b6;
+  --accent-hover: #66d3c4;
+  --accent-ink:   #4cc7b6;
+  --accent-a10:   rgba(76,199,182,0.10);
+  --accent-a20:   rgba(76,199,182,0.20);
+  --accent-a34:   rgba(76,199,182,0.34);
+  --accent-a53:   rgba(76,199,182,0.53);
+  --rank-1-bg:    rgba(76,199,182,0.13);
+  --rank-1-color: #4cc7b6;
+}
+html[data-theme="light"][data-accent="teal"] {
+  --accent-ink:   #1a7a6e;
+  --accent-a10:   rgba(26,122,110,0.10);
+  --accent-a20:   rgba(26,122,110,0.20);
+  --accent-a34:   rgba(26,122,110,0.34);
+  --accent-a53:   rgba(26,122,110,0.53);
+  --rank-1-bg:    rgba(26,122,110,0.12);
+  --rank-1-color: #1a7a6e;
+}
+html[data-accent="violet"] {
+  --accent:       #b9a0f7;
+  --accent-hover: #c8b3fa;
+  --accent-ink:   #b9a0f7;
+  --accent-a10:   rgba(185,160,247,0.10);
+  --accent-a20:   rgba(185,160,247,0.20);
+  --accent-a34:   rgba(185,160,247,0.34);
+  --accent-a53:   rgba(185,160,247,0.53);
+  --rank-1-bg:    rgba(185,160,247,0.13);
+  --rank-1-color: #b9a0f7;
+}
+html[data-theme="light"][data-accent="violet"] {
+  --accent-ink:   #6a47c7;
+  --accent-a10:   rgba(106,71,199,0.10);
+  --accent-a20:   rgba(106,71,199,0.20);
+  --accent-a34:   rgba(106,71,199,0.34);
+  --accent-a53:   rgba(106,71,199,0.53);
+  --rank-1-bg:    rgba(106,71,199,0.12);
+  --rank-1-color: #6a47c7;
+}
+html[data-accent="green"] {
+  --accent:       #86d27a;
+  --accent-hover: #9adc8f;
+  --accent-ink:   #86d27a;
+  --accent-a10:   rgba(134,210,122,0.10);
+  --accent-a20:   rgba(134,210,122,0.20);
+  --accent-a34:   rgba(134,210,122,0.34);
+  --accent-a53:   rgba(134,210,122,0.53);
+  --rank-1-bg:    rgba(134,210,122,0.13);
+  --rank-1-color: #86d27a;
+}
+html[data-theme="light"][data-accent="green"] {
+  --accent-ink:   #3b7a2e;
+  --accent-a10:   rgba(59,122,46,0.10);
+  --accent-a20:   rgba(59,122,46,0.20);
+  --accent-a34:   rgba(59,122,46,0.34);
+  --accent-a53:   rgba(59,122,46,0.53);
+  --rank-1-bg:    rgba(59,122,46,0.12);
+  --rank-1-color: #3b7a2e;
+}
+html[data-accent="blue"] {
+  --accent:       #72b2f2;
+  --accent-hover: #8ac0f5;
+  --accent-ink:   #72b2f2;
+  --accent-a10:   rgba(114,178,242,0.10);
+  --accent-a20:   rgba(114,178,242,0.20);
+  --accent-a34:   rgba(114,178,242,0.34);
+  --accent-a53:   rgba(114,178,242,0.53);
+  --rank-1-bg:    rgba(114,178,242,0.13);
+  --rank-1-color: #72b2f2;
+}
+html[data-theme="light"][data-accent="blue"] {
+  --accent-ink:   #2763ad;
+  --accent-a10:   rgba(39,99,173,0.10);
+  --accent-a20:   rgba(39,99,173,0.20);
+  --accent-a34:   rgba(39,99,173,0.34);
+  --accent-a53:   rgba(39,99,173,0.53);
+  --rank-1-bg:    rgba(39,99,173,0.12);
+  --rank-1-color: #2763ad;
+}
 
 *, *::before, *::after {
   box-sizing: border-box;

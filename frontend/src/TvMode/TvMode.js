@@ -18,6 +18,7 @@ import { filterBySeason, seasonLabel } from "../seasons";
 import { boardPath } from "../paths";
 import useBoard from "../useBoard";
 import useBoardMatches from "../useBoardMatches";
+import { logoUrl, qrDataUrl, useBoardAccent } from "../billing";
 import "./TvMode.css";
 
 const REFRESH_MS = 30 * 1000;
@@ -121,6 +122,22 @@ const TvMode = () => {
 	const rootRef = useRef(null);
 	const standingsRef = useRef(null);
 	useWakeLock();
+	useBoardAccent(board.pro ? board.accent : null);
+	// Pro: a QR code anyone in the room can scan to add a game.
+	const [addGameQr, setAddGameQr] = useState(null);
+	useEffect(() => {
+		if (!board.pro) {
+			setAddGameQr(null);
+			return;
+		}
+		let live = true;
+		qrDataUrl(`${window.location.origin}${boardPath(name)}?add=1`)
+			.then((url) => live && setAddGameQr(url))
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
+	}, [board.pro, name]);
 
 	useEffect(() => {
 		const timer = setInterval(() => {
@@ -168,16 +185,38 @@ const TvMode = () => {
 	return (
 		<div className={`tv${idle ? " idle" : ""}`} ref={rootRef}>
 			<header className="tv-header">
-				<div>
-					<h1 className="tv-title">{name}</h1>
-					<div className="tv-subtitle">
-						{season > 1 && <span>{seasonLabel(season)}</span>}
-						<span>
-							<span className="tv-live-dot" aria-hidden="true" />{" "}
-							Live · updated {timeOfDay(updatedAt)}
-						</span>
+				<div className="tv-heading">
+					{board.pro && board.logoVersion && (
+						<img
+							className="tv-logo"
+							src={logoUrl(name, board.logoVersion)}
+							alt=""
+						/>
+					)}
+					<div>
+						<h1 className="tv-title">{name}</h1>
+						<div className="tv-subtitle">
+							{season > 1 && <span>{seasonLabel(season)}</span>}
+							<span>
+								<span
+									className="tv-live-dot"
+									aria-hidden="true"
+								/>{" "}
+								Live · updated {timeOfDay(updatedAt)}
+							</span>
+						</div>
 					</div>
 				</div>
+				{addGameQr && (
+					<div className="tv-qr">
+						<img src={addGameQr} alt="QR code to add a game" />
+						<span>
+							Scan to
+							<br />
+							add a game
+						</span>
+					</div>
+				)}
 				<div className="tv-controls">
 					<button type="button" onClick={toggleFullscreen}>
 						{isFullscreen ? "Exit full screen" : "Full screen"}

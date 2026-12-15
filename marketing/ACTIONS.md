@@ -5,8 +5,9 @@ can ask me to do. Just say the word.
 
 ## This morning (about 1½ hours)
 
-- [ ] **Look through the carousel** (5 min) in `carousel/`. Tell me anything you'd
-      like changed (wording, colours, which game to lead with).
+- [ ] **Look through the carousel** (5 min) in `carousel/dark/` and
+      `carousel/light/`. Tell me anything you'd like changed (wording, colours, which
+      game to lead with).
 - [ ] **Safety first on Railway** (10 min), before you bring in new users:
   - [ ] Postgres service → Volume: increase the size (it's 500 MB, about 116 MB used,
         and photos make it grow)
@@ -19,8 +20,9 @@ can ask me to do. Just say the word.
   - [ ] Banner: `images/brand/banner-x.png` (X); `images/brand/banner-wide.png`
         (LinkedIn or Facebook)
   - [ ] Bio and link: see the top of `copy/captions.md`
-- [ ] **First post** (10 min): the 4 carousel slides in `carousel/`, in order, on
-      Instagram. The caption is in `copy/captions.md`.
+- [ ] **First post** (10 min): one set of carousel slides (`carousel/dark/` or
+      `carousel/light/`), in order, on Instagram. The caption is in
+      `copy/captions.md`.
 - [ ] **Your own network** (15 min): send message 1 from `copy/outreach.md` to your
       group chats, and personally ask 3 friends to start a board for one of their
       *other* groups.

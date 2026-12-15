@@ -1,11 +1,12 @@
 // Renders carousel.html into one 1080x1350 PNG per slide, plus a preview strip.
-// Usage: node render.js <outdir> [debug]
+// Usage: node render.js <outdir> [dark|light] [debug]
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 
 const OUT = process.argv[2];
-const DEBUG = process.argv[3] === "debug";
+const THEME = process.argv[3] === "light" ? "light" : "dark";
+const DEBUG = process.argv.includes("debug");
 fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {
@@ -13,7 +14,7 @@ fs.mkdirSync(OUT, { recursive: true });
 	const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
 	page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
 	page.on("requestfailed", (r) => console.log("FAILED", r.url()));
-	await page.goto("file://" + path.join(__dirname, "carousel.html"));
+	await page.goto("file://" + path.join(__dirname, "carousel.html") + "?theme=" + THEME);
 	await page.waitForSelector("body[data-ready='1']");
 	if (DEBUG) await page.evaluate(() => document.body.classList.add("debug"));
 	const n = await page.evaluate(() => document.querySelectorAll(".card").length);

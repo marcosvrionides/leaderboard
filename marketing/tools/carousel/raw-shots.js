@@ -1,10 +1,11 @@
 // Raw phone screenshots of the demo board for the Instagram carousel.
-// Usage: node raw-shots.js <outdir>
+// Usage: node raw-shots.js <outdir> [dark|light]
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 
 const OUT = process.argv[2];
+const THEME = process.argv[3] === "light" ? "light" : "dark";
 const BASE = "http://localhost:3000";
 const POOL = `${BASE}/leaderboard/${encodeURIComponent("Thursday Pool Club")}`;
 fs.mkdirSync(OUT, { recursive: true });
@@ -12,11 +13,11 @@ fs.mkdirSync(OUT, { recursive: true });
 (async () => {
 	const browser = await chromium.launch();
 	const ctx = await browser.newContext({ ...devices["iPhone 13"] });
-	await ctx.addInitScript(() => {
-		localStorage.setItem("theme", "dark");
+	await ctx.addInitScript((theme) => {
+		localStorage.setItem("theme", theme);
 		localStorage.setItem("player-name", "Jade");
 		localStorage.setItem("lb_favourites", JSON.stringify(["Thursday Pool Club"]));
-	});
+	}, THEME);
 	const page = await ctx.newPage();
 	page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
 	const board = async () => {

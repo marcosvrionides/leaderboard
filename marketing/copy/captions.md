@@ -13,9 +13,10 @@ Short bio, for every platform:
 
 ## The Instagram carousel (`marketing/carousel/`)
 
-Post the four slides in order: 1 who's the best, 2 log a game, 3 banter, 4 start your
-board. They're made to run into each other, so don't reorder them or add other
-images in between.
+There's a dark set (`carousel/dark/`) and a light set (`carousel/light/`). Post one
+set, with the four slides in order: 1 who's the best, 2 log a game, 3 banter, 4 start
+your board. They're made to run into each other, so don't mix dark and light,
+reorder them or add other images in between. Save the other set for a later post.
 
 > Who's actually the best in your group? 🎱
 > Log every game in seconds, watch the table move, and let the comments do the rest.

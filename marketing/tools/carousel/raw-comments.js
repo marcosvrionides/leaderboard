@@ -1,18 +1,19 @@
 // The latest game on the demo board with its photo loaded and all comments open.
-// Usage: node raw-comments.js <outdir>
+// Usage: node raw-comments.js <outdir> [dark|light]
 const { chromium, devices } = require("playwright");
 const path = require("path");
 
 const OUT = process.argv[2];
+const THEME = process.argv[3] === "light" ? "light" : "dark";
 const POOL = `http://localhost:3000/leaderboard/${encodeURIComponent("Thursday Pool Club")}`;
 
 (async () => {
 	const browser = await chromium.launch();
 	const ctx = await browser.newContext({ ...devices["iPhone 13"] });
-	await ctx.addInitScript(() => {
-		localStorage.setItem("theme", "dark");
+	await ctx.addInitScript((theme) => {
+		localStorage.setItem("theme", theme);
 		localStorage.setItem("player-name", "Jade");
-	});
+	}, THEME);
 	const page = await ctx.newPage();
 	await page.goto(POOL);
 	await page.locator(".standings-section").waitFor();

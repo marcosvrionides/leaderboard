@@ -76,7 +76,7 @@ want one to leave behind.
 >
 > If your office has a games table, I'd love to hear how you'd use it.
 
-Attach: slide 1 of the carousel (`carousel/slide-1-who-is-best.png`).
+Attach: slide 1 of the carousel (`carousel/light/slide-1-who-is-best.png` suits LinkedIn).
 
 ---
 

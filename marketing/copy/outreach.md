@@ -21,10 +21,9 @@ a board for that group. Ask personally, not in a broadcast.
 
 **When:** a quiet weekday afternoon. Ask for the manager.
 
-**What to bring:** 2 printed copies of `posters/poster-pub.pdf`. Before you go, set
-up a board in the pub's name and print a board QR poster for it
-(`posters/poster-board-example.pdf` shows the style; I can generate one for any
-board).
+**What to bring:** your phone with a board already set up in the pub's name, so
+you can show it working. Claude can make a printable QR poster for any board if you
+want one to leave behind.
 
 **Script:**
 
@@ -77,7 +76,7 @@ board).
 >
 > If your office has a games table, I'd love to hear how you'd use it.
 
-Attach: `images/landscape/landscape-1-hero.png` or `videos/video-1-how-it-works.mp4`.
+Attach: slide 1 of the carousel (`carousel/slide-1-who-is-best.png`).
 
 ---
 

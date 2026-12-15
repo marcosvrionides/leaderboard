@@ -5,31 +5,25 @@ can ask me to do. Just say the word.
 
 ## This morning (about 1½ hours)
 
-- [ ] **Look through the plan and media** (15 min). Start with `PLAN.md` and the
-      `images/` and `videos/` folders. Tell me anything you'd like changed (wording,
-      colours, which game to lead with).
+- [ ] **Look through the carousel** (5 min) in `carousel/`. Tell me anything you'd
+      like changed (wording, colours, which game to lead with).
 - [ ] **Safety first on Railway** (10 min), before you bring in new users:
   - [ ] Postgres service → Volume: increase the size (it's 500 MB, about 116 MB used,
         and photos make it grow)
   - [ ] Postgres service → Backups: turn on scheduled backups
 - [ ] **Create the social accounts** (20 min): Instagram, TikTok, YouTube (for
       Shorts), X, and a Facebook page (optional). Use the same handle everywhere if
-      you can. Check availability for ideas like `leaderboards.app`,
-      `playleaderboards` or `leaderboardsuk`.
+      you can. Try `leaderboardsapp` first (it fits X's 15-character limit), then
+      `getleaderboards`, `leaderboards_hq` or `leaderboardsuk`.
   - [ ] Profile picture: `images/brand/profile-picture.png` (or the `-400` version)
   - [ ] Banner: `images/brand/banner-x.png` (X); `images/brand/banner-wide.png`
         (LinkedIn or Facebook)
   - [ ] Bio and link: see the top of `copy/captions.md`
-- [ ] **First posts** (15 min):
-  - [ ] TikTok, Instagram Reels and YouTube Shorts: `videos/video-1-how-it-works.mp4`
-        with a trending sound added in the app
-  - [ ] Instagram feed: `images/feed/post-7-how-it-works.png`
-  - [ ] Captions are in `copy/captions.md`
+- [ ] **First post** (10 min): the 4 carousel slides in `carousel/`, in order, on
+      Instagram. The caption is in `copy/captions.md`.
 - [ ] **Your own network** (15 min): send message 1 from `copy/outreach.md` to your
       group chats, and personally ask 3 friends to start a board for one of their
       *other* groups.
-- [ ] **Print posters** (10 min): 5 × `posters/poster-pub.pdf` and
-      3 × `posters/poster-office.pdf` (A4).
 
 ## This week
 

@@ -28,13 +28,9 @@ Pacific time** (8:01am UK time). The launch day lasts 24 hours from then.
 
 **Gallery, in this order:**
 
-1. `images/product-hunt/producthunt-1-hero.png`
-2. `videos/video-1-how-it-works.mp4` (or upload it to YouTube and link it)
-3. `images/product-hunt/producthunt-2-feed.png`
-4. `images/product-hunt/producthunt-3-tv.png`
-5. `images/product-hunt/producthunt-4-tournament.png`
-
-**Thumbnail:** `images/product-hunt/producthunt-thumbnail-240.png`
+Product Hunt wants landscape images (1270×760) and a 240×240 thumbnail. The first
+set was removed on 15 December, so ask Claude for new ones in the carousel's style
+before you schedule the launch.
 
 ## Maker comment (post it as soon as the launch goes live)
 

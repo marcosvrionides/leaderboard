@@ -1,5 +1,10 @@
 # Leaderboards: growth and money plan
 
+> **Note (15 December):** the first set of images, videos and posters was removed.
+> Where this plan names one (`post-*`, `video-*`, `story-*`, `poster-*`,
+> `landscape-*`), use the Instagram carousel in `carousel/` for now, or ask Claude for
+> something new.
+
 **Constraints:** a budget of £0 (organic only), a UK audience covering friend groups,
 offices, pubs and clubs, and the name "Leaderboards" kept for now.
 

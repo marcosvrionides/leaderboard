@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboards carousel</title>
+<style>
+@font-face{font-family:"Bebas Neue";src:url("../fonts/BebasNeue.ttf")}
+@font-face{font-family:"DM Sans";font-weight:400;src:url("../fonts/DMSans-400.ttf")}
+@font-face{font-family:"DM Sans";font-weight:500;src:url("../fonts/DMSans-500.ttf")}
+@font-face{font-family:"DM Sans";font-weight:600;src:url("../fonts/DMSans-600.ttf")}
+@font-face{font-family:"DM Sans";font-weight:700;src:url("../fonts/DMSans-700.ttf")}
+:root{--gold:#e8c96d;--ink:#f3efe7;--muted:#b3ada3;--bg:#0b0b0b}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg)}
+#pano{position:relative;width:calc(1080px * var(--n));height:1350px;overflow:hidden;
+  background:
+    radial-gradient(900px 700px at 0px 1200px, rgba(232,201,109,.10), transparent 70%),
+    linear-gradient(180deg,#101010 0%,#0a0a0a 100%)}
+.glow{position:absolute;width:1100px;height:1100px;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(232,201,109,.16), rgba(232,201,109,.05) 55%, transparent);pointer-events:none}
+.streak{position:absolute;height:2px;background:linear-gradient(90deg,transparent,rgba(232,201,109,.35),transparent);transform-origin:left center}
+.card{position:absolute;border-radius:38px;overflow:hidden;background:#111;
+  box-shadow:0 60px 110px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.12),0 0 140px rgba(232,201,109,.10)}
+.card img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.cap{position:absolute;top:66px;width:520px;color:var(--ink)}
+.cap h2{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:100px;line-height:.9;letter-spacing:.005em;white-space:nowrap}
+.cap h2 em{font-style:normal;color:var(--gold)}
+.cap p{font-family:"DM Sans",sans-serif;font-weight:500;font-size:31px;line-height:1.3;color:var(--muted);margin-top:20px;max-width:420px}
+.url{display:inline-block;margin-top:20px;font-family:"DM Sans",sans-serif;font-weight:700;font-size:30px;color:#14110a;background:var(--gold);padding:12px 22px;border-radius:999px;white-space:nowrap}
+.brand{position:absolute;top:70px;display:flex;align-items:center;gap:12px;font-family:"Bebas Neue",sans-serif;font-size:40px;letter-spacing:.06em;color:var(--ink)}
+.brand svg{width:34px;height:34px}
+.swipe{position:absolute;white-space:nowrap;font-family:"DM Sans",sans-serif;font-weight:600;font-size:26px;letter-spacing:.12em;color:var(--gold)}
+.seam{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,0,0,.6);display:none}
+body.debug .seam{display:block}
+</style>
+</head>
+<body>
+<div id="pano"></div>
+<script>
+const W = 1080, H = 1350;
+const ANGLE = 20;            // degrees, counter-clockwise
+const CARD = { w: 950, h: 1000 };
+const TL_Y = 557;            // where each screenshot's top-left corner sits
+const BRAND = '<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="14" width="9" height="19" rx="2" fill="#e8c96d" opacity=".55"/><rect x="12.5" y="3" width="9" height="30" rx="2" fill="#e8c96d"/><rect x="24" y="20" width="9" height="13" rx="2" fill="#e8c96d" opacity=".8"/></svg><span>Leaderboards</span>';
+
+const slides = [
+  { img: "shot-1-board.png", h: "Who's the best<br>in <em>your group?</em>", p: "Find out with your own free leaderboard." },
+  { img: "shot-2-add.png", h: "Log a game<br><em>in seconds</em>", p: "Pick the players, add the score. Done." },
+  { img: "shot-3-comments.png", h: "Then the<br><em>banter starts</em>", p: "Photos, reactions and comments on every game." },
+  { img: "shot-4-home.png", h: "Start your<br><em>own board</em>", url: "leaderboards.vrionides.com", tag: "FREE · NOTHING TO DOWNLOAD" },
+];
+
+const pano = document.getElementById("pano");
+pano.style.setProperty("--n", slides.length);
+const rad = ANGLE * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+const cy = TL_Y + (CARD.h * c - CARD.w * s) / 2;
+
+// Glows sit on the seams so the background runs on from one slide to the next.
+for (let i = 0; i <= slides.length; i++) {
+  const g = document.createElement("div");
+  g.className = "glow";
+  g.style.left = (i * W - 550) + "px";
+  g.style.top = (i % 2 ? 420 : 760) - 550 + "px";
+  pano.appendChild(g);
+}
+
+slides.forEach((sl, i) => {
+  const x0 = i * W;
+  const card = document.createElement("div");
+  card.className = "card";
+  Object.assign(card.style, {
+    width: CARD.w + "px", height: CARD.h + "px",
+    left: (x0 + W / 2 - CARD.w / 2) + "px", top: (cy - CARD.h / 2) + "px",
+    transform: `rotate(${-ANGLE}deg)`,
+  });
+  const img = document.createElement("img");
+  img.src = sl.img;
+  card.appendChild(img);
+  pano.appendChild(card);
+
+  const cap = document.createElement("div");
+  cap.className = "cap";
+  cap.style.left = (x0 + 64) + "px";
+  cap.innerHTML = `<h2>${sl.h}</h2>` + (sl.p ? `<p>${sl.p}</p>` : "") + (sl.url ? `<div class="url">${sl.url}</div>` : "");
+  pano.appendChild(cap);
+
+  if (i === 0 || i === slides.length - 1) {
+    const b = document.createElement("div");
+    b.className = "brand";
+    b.innerHTML = BRAND;
+    b.style.left = (x0 + W - 64) + "px";
+    b.style.transform = "translateX(-100%)";
+    pano.appendChild(b);
+  }
+  if (i === 0 || sl.tag) {
+    const sw = document.createElement("div");
+    sw.className = "swipe";
+    sw.textContent = sl.tag || "SWIPE →";
+    sw.style.left = (x0 + W - 64) + "px";
+    sw.style.top = "128px";
+    sw.style.transform = "translateX(-100%)";
+    pano.appendChild(sw);
+  }
+  const seam = document.createElement("div");
+  seam.className = "seam";
+  seam.style.left = x0 + "px";
+  pano.appendChild(seam);
+});
+
+// Shrink any headline that would run past its box.
+document.fonts.ready.then(() => {
+  document.querySelectorAll(".cap h2").forEach((h) => {
+    let size = 100;
+    while (h.scrollWidth > 520 && size > 60) { size -= 2; h.style.fontSize = size + "px"; }
+  });
+  document.body.dataset.ready = "1";
+});
+
+// Geometry report for checks.
+window.geometry = () => slides.map((_, i) => {
+  const cx = i * W + W / 2;
+  const pt = (x, y) => ({ x: Math.round(cx + x * c + y * s), y: Math.round(cy - x * s + y * c) });
+  return { tl: pt(-CARD.w / 2, -CARD.h / 2), tr: pt(CARD.w / 2, -CARD.h / 2), br: pt(CARD.w / 2, CARD.h / 2), bl: pt(-CARD.w / 2, CARD.h / 2) };
+});
+</script>
+</body>
+</html>

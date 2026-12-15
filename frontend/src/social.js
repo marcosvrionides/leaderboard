@@ -4,7 +4,8 @@ import { apiFetch, apiUrl, seg } from "./api";
 // Must match SocialService.REACTIONS on the backend.
 export const REACTIONS = ["🔥", "👏", "😂", "😮", "😢", "🏆"];
 export const MAX_PHOTOS_PER_MATCH = 6;
-const MAX_SIDE = 1600;
+// Keep in step with PhotoProcessor.MAX_SIDE on the backend.
+const MAX_SIDE = 1280;
 
 export const photoUrl = (id) => apiUrl(`/api/photos/${seg(id)}`);
 
@@ -44,7 +45,7 @@ export const getCommenterName = () => read("commenter-name") || "";
 export const setCommenterName = (name) => write("commenter-name", name);
 
 /**
- * Shrinks a photo in the browser before upload: longest side 1600px, saved
+ * Shrinks a photo in the browser before upload: longest side 1280px, saved
  * as JPEG. Drawing it onto a canvas also drops its hidden metadata (like GPS
  * location) and applies the phone's rotation.
  */
@@ -75,7 +76,7 @@ export const preparePhoto = async (file) => {
 					? resolve(blob)
 					: reject(new Error("Couldn't prepare that photo.")),
 			"image/jpeg",
-			0.85,
+			0.8,
 		),
 	);
 };

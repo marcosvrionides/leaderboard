@@ -49,8 +49,8 @@ class PhotoProcessorTests {
     @Test
     void bigPhotosAreShrunkKeepingTheirShape() throws IOException {
         PhotoProcessor.Processed out = PhotoProcessor.process(png(new BufferedImage(3000, 2000, BufferedImage.TYPE_INT_RGB)));
-        assertEquals(1600, out.width());
-        assertEquals(1067, out.height());
+        assertEquals(1280, out.width());
+        assertEquals(853, out.height());
         assertTrue(PhotoProcessor.isJpeg(out.jpeg()), "always stored as JPEG");
     }
 

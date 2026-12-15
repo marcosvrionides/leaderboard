@@ -17,6 +17,10 @@ public interface PhotoRepository extends JpaRepository<MatchPhoto, String> {
 
     long countByMatchId(Long matchId);
 
+    /** Photos stored before the size limit was lowered. */
+    @Query("select p.id from MatchPhoto p where p.width > :max or p.height > :max")
+    List<String> findIdsLargerThan(@Param("max") int max);
+
     @Query("select p.match.leaderboard.name from MatchPhoto p where p.id = :id")
     Optional<String> findBoardName(@Param("id") String id);
 

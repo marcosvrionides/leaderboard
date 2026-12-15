@@ -29,8 +29,9 @@ public final class PhotoProcessor {
 
     /** Largest upload accepted, before processing. */
     public static final int MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
-    /** Longest side of a stored photo. */
-    public static final int MAX_SIDE = 1600;
+    /** Longest side of a stored photo: plenty for phone screens, and small to store. */
+    public static final int MAX_SIDE = 1280;
+    static final float JPEG_QUALITY = 0.8f;
     /** Refuse images that would need huge amounts of memory to decode. */
     private static final long MAX_PIXELS = 50_000_000L;
 
@@ -125,7 +126,7 @@ public final class PhotoProcessor {
             writer.setOutput(out);
             ImageWriteParam param = writer.getDefaultWriteParam();
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionQuality(0.85f);
+            param.setCompressionQuality(JPEG_QUALITY);
             writer.write(null, new IIOImage(image, null, null), param);
             out.flush();
             return bytes.toByteArray();

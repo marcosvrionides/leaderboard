@@ -15,7 +15,11 @@ prev, t = "s0", D - X
 for i in range(1, len(slides)):
     f.append(f"[{prev}][s{i}]xfade=transition=fade:duration={X}:offset={t:.2f}[x{i}]")
     prev, t = f"x{i}", t + D - X
-f.append(f"[{prev}]format=yuv420p[v]")
+f.append(f"[{prev}]scale=out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1[v]")
+# Standard H.264 (limited range, BT.709) plus a silent audio track, so phones and apps open it.
+args += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
 subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", *args, "-filter_complex", ";".join(f), "-map", "[v]",
-                "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-movflags", "+faststart", out], check=True)
+                "-map", f"{len(slides)}:a", "-shortest", "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "slow",
+                "-profile:v", "high", "-level:v", "4.1", "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709",
+                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out], check=True)
 print("built", out)

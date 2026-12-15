@@ -27,7 +27,11 @@ for i, (s, e) in enumerate(caps):
     f.append(f"[{prev}][c{i}]overlay=0:0[o{i}]")
     prev = f"o{i}"
 f.append(f"[7:v]format=rgba,fade=in:st={end:.2f}:d=0.4:alpha=1[endc]")
-f.append(f"[{prev}][endc]overlay=0:0,format=yuv420p[v]")
-run([*inputs, "-filter_complex", ";".join(f), "-map", "[v]", "-t", f"{total:.2f}", "-r", "30",
-     "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-profile:v", "high", "-movflags", "+faststart", out])
+f.append(f"[{prev}][endc]overlay=0:0,scale=out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1[v]")
+# Standard H.264 (limited range, BT.709) plus a silent audio track, so phones and apps open it.
+inputs += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
+run([*inputs, "-filter_complex", ";".join(f), "-map", "[v]", "-map", "8:a", "-t", f"{total:.2f}", "-r", "30",
+     "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-profile:v", "high", "-level:v", "4.1",
+     "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709",
+     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out])
 print("built", out, f"{total:.1f}s")

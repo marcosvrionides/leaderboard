@@ -20,9 +20,10 @@
 	margin: 0;
 }
 .stats-page button {
+	white-space: nowrap;
 	font: 500 13px "DM Sans", sans-serif;
 	min-height: 38px;
-	padding: 0 14px;
+	padding: 0 12px;
 	color: var(--text-muted-1);
 	background: transparent;
 	border: 1px solid var(--border-medium);
@@ -212,7 +213,7 @@
 	border-radius: 0 3px 3px 0;
 }
 
-/* ── Daily chart ── */
+/* ── Timeline chart ── */
 .stats-chart {
 	position: relative;
 }
@@ -360,6 +361,14 @@
 @media (max-width: 768px) {
 	.stats-page {
 		padding: 16px 16px 48px;
+	}
+	.stats-filters [role="group"] {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		width: 100%;
+	}
+	.stats-page .stats-filters [role="group"] button {
+		padding: 0 4px;
 	}
 	.stats-tiles {
 		grid-template-columns: 1fr 1fr;

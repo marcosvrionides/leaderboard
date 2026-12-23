@@ -9,12 +9,29 @@ const niceStep = (max) =>
 		(s) => max / s <= 4,
 	) || Math.ceil(max / 4);
 
-// Dates come as "2026-03-01"; noon avoids shifting a day in any time zone.
-const day = (date, options) =>
-	new Date(`${date}T12:00`).toLocaleDateString("en-GB", options);
+// How each size of bar is named, on the axis and in full.
+const BARS = {
+	hour: {
+		axis: { hour: "2-digit", minute: "2-digit" },
+		full: { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
+	},
+	day: {
+		axis: { day: "numeric", month: "short" },
+		full: { weekday: "short", day: "numeric", month: "short", year: "numeric" },
+	},
+	month: {
+		axis: { month: "short", year: "2-digit" },
+		full: { month: "long", year: "numeric" },
+	},
+};
+const format = (ms, options) => new Date(ms).toLocaleString("en-GB", options);
 
-/** Column chart of devices per day. daily: [{ date, devices, visits }] oldest first. */
-const DailyChart = ({ daily }) => {
+/**
+ * Column chart of devices per hour, day or month.
+ * timeline: [{ start, devices, visits }] oldest first. barSize: a key of BARS.
+ */
+const TimelineChart = ({ timeline, barSize }) => {
+	const { axis, full } = BARS[barSize];
 	const ref = useRef(null);
 	const [width, setWidth] = useState(640);
 	const [active, setActive] = useState(null);
@@ -30,18 +47,18 @@ const DailyChart = ({ daily }) => {
 		return () => observer.disconnect();
 	}, []);
 
-	const step = niceStep(Math.max(...daily.map((d) => d.devices), 1));
+	const step = niceStep(Math.max(...timeline.map((d) => d.devices), 1));
 	const top = Math.max(
-		Math.ceil(Math.max(...daily.map((d) => d.devices)) / step) * step,
+		Math.ceil(Math.max(...timeline.map((d) => d.devices)) / step) * step,
 		step,
 	);
 	const innerH = HEIGHT - PAD.top - PAD.bottom;
-	const band = (width - PAD.left - PAD.right) / daily.length;
+	const band = (width - PAD.left - PAD.right) / timeline.length;
 	const bar = Math.max(Math.min(band - 2, 24), 1);
 	const y = (v) => PAD.top + (1 - v / top) * innerH;
 	const centre = (i) => PAD.left + band * (i + 0.5);
-	const last = daily.length - 1;
-	// Enough room for "28 Dec" under each labelled day, always including today.
+	const last = timeline.length - 1;
+	// Enough room for "28 Dec" under each labelled bar, always including the latest.
 	const labelEvery = Math.max(1, Math.ceil(56 / band));
 
 	const ticks = [];
@@ -70,7 +87,7 @@ const DailyChart = ({ daily }) => {
 		setActive(to);
 	};
 
-	const shown = active !== null ? daily[active] : null;
+	const shown = active !== null ? timeline[active] : null;
 
 	return (
 		<>
@@ -79,7 +96,7 @@ const DailyChart = ({ daily }) => {
 				ref={ref}
 				tabIndex={0}
 				role="group"
-				aria-label="Devices per day. Use the left and right arrow keys to step through days."
+				aria-label={`Devices per ${barSize}. Use the left and right arrow keys to step through the ${barSize}s.`}
 				onKeyDown={onKeyDown}
 				onFocus={() => setActive((i) => i ?? last)}
 				onBlur={() => setActive(null)}
@@ -112,8 +129,8 @@ const DailyChart = ({ daily }) => {
 							</text>
 						</g>
 					))}
-					{daily.map((d, i) => (
-						<g key={d.date}>
+					{timeline.map((d, i) => (
+						<g key={d.start}>
 							{d.devices > 0 && (
 								<path
 									className={`stats-chart-bar${i === active ? " active" : ""}`}
@@ -130,10 +147,7 @@ const DailyChart = ({ daily }) => {
 									y={HEIGHT - 6}
 									textAnchor="middle"
 								>
-									{day(d.date, {
-										day: "numeric",
-										month: "short",
-									})}
+									{format(d.start, axis)}
 								</text>
 							)}
 						</g>
@@ -152,11 +166,7 @@ const DailyChart = ({ daily }) => {
 						<strong>{plural(shown.devices, "device")}</strong>
 						<span>{plural(shown.visits, "visit")}</span>
 						<span>
-							{day(shown.date, {
-								weekday: "short",
-								day: "numeric",
-								month: "short",
-							})}
+							{format(shown.start, full)}
 						</span>
 					</div>
 				)}
@@ -166,20 +176,16 @@ const DailyChart = ({ daily }) => {
 				<table className="stats-table">
 					<thead>
 						<tr>
-							<th>Day</th>
+							<th>{barSize[0].toUpperCase() + barSize.slice(1)}</th>
 							<th>Devices</th>
 							<th>Visits</th>
 						</tr>
 					</thead>
 					<tbody>
-						{[...daily].reverse().map((d) => (
-							<tr key={d.date}>
+						{[...timeline].reverse().map((d) => (
+							<tr key={d.start}>
 								<td>
-									{day(d.date, {
-										weekday: "short",
-										day: "numeric",
-										month: "short",
-									})}
+									{format(d.start, full)}
 								</td>
 								<td>{d.devices}</td>
 								<td>{d.visits}</td>
@@ -192,4 +198,4 @@ const DailyChart = ({ daily }) => {
 	);
 };
 
-export default DailyChart;
+export default TimelineChart;

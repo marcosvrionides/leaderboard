@@ -3,6 +3,7 @@ package com.leaderboard.backend;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,10 +14,12 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.DateTimeException;
-import java.time.LocalDate;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * Usage statistics: the site reports visits here, and the owner reads them
@@ -31,7 +34,6 @@ public class VisitController {
     /** Long enough that guessing over the network is hopeless. */
     static final int MIN_PASSWORD_LENGTH = 12;
     private static final int MAX_REPORT_LENGTH = 10_000;
-    private static final int MAX_DAYS = 90;
 
     private final VisitService service;
     private final SiteVisitRepository visits;
@@ -75,26 +77,34 @@ public class VisitController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Statistics for the last {@code days} days, today included, in the owner's time zone. */
+    /** Statistics for a {@link StatsPeriod}, in the owner's time zone. */
     @GetMapping("/admin/stats")
     public ResponseEntity<UsageStats> stats(
             @RequestHeader(value = "X-Admin-Password", required = false) String password,
-            @RequestParam(defaultValue = "30") int days,
+            @RequestParam(defaultValue = "past-month") String period,
             @RequestParam(defaultValue = "UTC") String timeZone) {
         requireOwner(password);
+        StatsPeriod chosen = StatsPeriod.parse(period)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "That's not a period the dashboard knows."));
         ZoneId zone;
         try {
             zone = ZoneId.of(timeZone);
         } catch (DateTimeException e) {
             zone = ZoneOffset.UTC;
         }
-        LocalDate today = LocalDate.now(zone);
-        LocalDate from = today.minusDays(Math.clamp(days, 1, MAX_DAYS) - 1);
-        long since = from.atStartOfDay(zone).toInstant().toEpochMilli();
+        ZonedDateTime now = ZonedDateTime.now(zone);
+        ZonedDateTime from = chosen.start(now);
+        long since = from == null ? 0 : from.toInstant().toEpochMilli();
+        List<SiteVisit> found = visits.findByStartedAtGreaterThanEqualOrderByStartedAtDesc(since);
+        if (from == null) {
+            from = found.isEmpty() ? now : Instant.ofEpochMilli(found.getLast().getStartedAt()).atZone(zone);
+        }
+        List<String> recent = found.stream().limit(UsageStats.MAX_RECENT_VISITS).map(SiteVisit::getId).toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(UsageStats.of(visits.findByStartedAtGreaterThanEqualOrderByStartedAtDesc(since),
-                        events.findForVisitsSince(since), visits.findVisitorsBefore(since), from, today, zone));
+                .body(UsageStats.of(found, visits.findVisitorsBefore(since),
+                        events.countPages(since, Limit.of(UsageStats.MAX_PAGES)), events.countActions(since),
+                        events.findForVisits(recent), from, now, chosen.barSize(from, now)));
     }
 
     /**

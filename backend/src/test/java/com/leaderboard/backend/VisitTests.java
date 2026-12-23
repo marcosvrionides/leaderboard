@@ -11,8 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -56,10 +58,11 @@ class VisitTests {
         mvc.perform(get("/api/admin/stats").header("X-Admin-Password", encode("wrong password")))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(visits, events);
-        mvc.perform(get("/api/admin/stats").header("X-Admin-Password", encode(PASSWORD)).param("days", "7"))
+        mvc.perform(get("/api/admin/stats").header("X-Admin-Password", encode(PASSWORD)).param("period", "past-week"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.daily.length()").value(7));
+                .andExpect(jsonPath("$.barSize").value("day"))
+                .andExpect(jsonPath("$.timeline.length()").value(7));
     }
 
     @Test
@@ -145,31 +148,65 @@ class VisitTests {
     @Test
     void summarisesThePeriod() {
         ZoneId zone = ZoneId.of("America/New_York");
-        LocalDate from = LocalDate.of(2026, 3, 1);
+        ZonedDateTime from = LocalDate.of(2026, 3, 1).atStartOfDay(zone);
         // 23:30 in New York is already the next day in UTC.
-        ZonedDateTime late = from.atTime(23, 30).atZone(zone);
+        ZonedDateTime late = from.withHour(23).withMinute(30);
         List<SiteVisit> newestFirst = List.of(
                 visit("v3", "returning", late.plusDays(2), 10, null),
                 visit("v2", "newcomer", late.plusHours(1), 50, "GB"),
                 visit("v1", "newcomer", late, 30, "GB"));
+        List<UsageStats.Count> actions = List.of(new UsageStats.Count("match-added", 2, 1));
         List<SiteEvent> happened = List.of(
                 new SiteEvent("v1", 1, "page-view", "/"),
-                new SiteEvent("v1", 2, "match-added", "/leaderboard/Pool"),
-                new SiteEvent("v2", 3, "page-view", "/"),
-                new SiteEvent("v3", 4, "page-view", "/"));
+                new SiteEvent("v1", 2, "match-added", "/leaderboard/Pool"));
 
-        UsageStats s = UsageStats.of(newestFirst, happened, Set.of("returning"), from, from.plusDays(2), zone);
+        UsageStats s = UsageStats.of(newestFirst, Set.of("returning"), List.of(), actions, happened,
+                from, late.plusDays(2), ChronoUnit.DAYS);
 
         assertEquals(2, s.devices());
         assertEquals(1, s.newDevices());
         assertEquals(3, s.visits());
         assertEquals(30, s.averageVisitSeconds());
-        assertEquals(1, s.actionCount());
-        assertEquals(List.of(1, 1, 1), s.daily().stream().map(UsageStats.Day::devices).toList());
+        assertEquals(2, s.actionCount());
+        assertEquals(List.of(1, 1, 1), s.timeline().stream().map(UsageStats.Bar::devices).toList());
         assertEquals(new UsageStats.Count("GB", 2, 1), s.countries().get(0));
-        assertEquals(List.of(new UsageStats.Count("/", 3, 2)), s.pages());
-        assertEquals(List.of(new UsageStats.Count("match-added", 1, 1)), s.actions());
         assertEquals(List.of(false, false, true), s.recentVisits().stream().map(UsageStats.Visit::newDevice).toList());
         assertEquals(2, s.recentVisits().get(2).events().size());
+    }
+
+    @Test
+    void periodsStartWhereTheirNamesSay() {
+        // A Wednesday afternoon.
+        ZonedDateTime now = ZonedDateTime.of(2026, 12, 23, 15, 45, 0, 0, ZoneId.of("Europe/London"));
+        Map<String, String> starts = Map.of(
+                "today", "2026-12-23T00:00", "past-24-hours", "2026-12-22T15:45",
+                "this-week", "2026-12-21T00:00", "past-week", "2026-12-17T00:00",
+                "this-month", "2026-12-01T00:00", "past-month", "2026-11-24T00:00",
+                "this-year", "2026-01-01T00:00", "past-year", "2025-12-24T00:00");
+        starts.forEach((name, start) -> assertEquals(start,
+                StatsPeriod.parse(name).orElseThrow().start(now).toLocalDateTime().toString(), name));
+        assertNull(StatsPeriod.parse("max").orElseThrow().start(now));
+        assertTrue(StatsPeriod.parse("fortnight").isEmpty());
+    }
+
+    private static int bars(ZonedDateTime from, ZonedDateTime to, ChronoUnit size) {
+        return UsageStats.of(List.of(), Set.of(), List.of(), List.of(), List.of(), from, to, size).timeline().size();
+    }
+
+    @Test
+    void chartsByHourDayOrMonthToSuitThePeriod() {
+        ZoneId zone = ZoneId.of("Europe/London");
+        ZonedDateTime january = ZonedDateTime.of(2026, 1, 20, 12, 0, 0, 0, zone);
+        ZonedDateTime december = january.withMonth(12);
+        assertEquals(ChronoUnit.HOURS, StatsPeriod.TODAY.barSize(january, january));
+        assertEquals(ChronoUnit.DAYS, StatsPeriod.THIS_YEAR.barSize(january.withDayOfYear(1), january));
+        assertEquals(ChronoUnit.MONTHS, StatsPeriod.THIS_YEAR.barSize(december.withDayOfYear(1), december));
+
+        assertEquals(12, bars(december.withDayOfYear(1), december, ChronoUnit.MONTHS));
+        // Starting on the 31st must not skip the shorter months after it.
+        assertEquals(4, bars(january.withDayOfMonth(31), january.withMonth(4), ChronoUnit.MONTHS));
+        // The clocks go forward on 29 March 2026: that day has 23 hours.
+        ZonedDateTime spring = LocalDate.of(2026, 3, 29).atStartOfDay(zone);
+        assertEquals(23, bars(spring, spring.withHour(23), ChronoUnit.HOURS));
     }
 }

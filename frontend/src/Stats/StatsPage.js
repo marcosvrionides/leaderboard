@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import "./Stats.css";
 import { apiFetch } from "../api";
-import DailyChart from "./DailyChart";
+import TimelineChart from "./TimelineChart";
 import {
 	actionLabel,
 	countryLabel,
@@ -12,7 +12,18 @@ import {
 } from "./labels";
 
 const PASSWORD_KEY = "stats-password";
-const PERIODS = [7, 30, 90];
+// Must match StatsPeriod on the backend.
+const PERIODS = [
+	["today", "Today"],
+	["past-24-hours", "Past 24 hours"],
+	["this-week", "This week"],
+	["past-week", "Past week"],
+	["this-month", "This month"],
+	["past-month", "Past month"],
+	["this-year", "This year"],
+	["past-year", "Past year"],
+	["max", "Max"],
+];
 const VISITS_SHOWN = 20;
 
 // Kept for this browser tab only, so a refresh doesn't ask again.
@@ -34,9 +45,9 @@ const writePassword = (value) => {
 const encodePassword = (password) =>
 	btoa(String.fromCharCode(...new TextEncoder().encode(password)));
 
-const fetchStats = (password, days) =>
+const fetchStats = (password, period) =>
 	apiFetch(
-		`/api/admin/stats?days=${days}&timeZone=${encodeURIComponent(
+		`/api/admin/stats?period=${period}&timeZone=${encodeURIComponent(
 			Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
 		)}`,
 		{ headers: { "X-Admin-Password": encodePassword(password) } },
@@ -131,6 +142,9 @@ const Visit = ({ visit }) => {
 						{time(visit.startedAt, {
 							day: "numeric",
 							month: "short",
+							// Only visits from other years need the year.
+							...(new Date(visit.startedAt).getFullYear() !==
+								new Date().getFullYear() && { year: "numeric" }),
 							hour: "2-digit",
 							minute: "2-digit",
 						})}
@@ -218,8 +232,12 @@ const Dashboard = ({ stats }) => {
 			</div>
 
 			<section className="stats-card">
-				<h2>Devices per day</h2>
-				<DailyChart daily={stats.daily} />
+				<h2>Devices per {stats.barSize}</h2>
+				<TimelineChart
+					key={`${stats.barSize}-${stats.timeline.length}`}
+					timeline={stats.timeline}
+					barSize={stats.barSize}
+				/>
 			</section>
 
 			<div className="stats-grid">
@@ -304,7 +322,7 @@ const Dashboard = ({ stats }) => {
 /** The owner's usage dashboard. The server refuses the numbers without the password. */
 const StatsPage = () => {
 	const [password, setPassword] = useState(readPassword);
-	const [days, setDays] = useState(30);
+	const [period, setPeriod] = useState("past-month");
 	const [stats, setStats] = useState(null);
 	const [error, setError] = useState(null);
 	const [loading, setLoading] = useState(false);
@@ -322,7 +340,7 @@ const StatsPage = () => {
 		let current = true;
 		setLoading(true);
 		setError(null);
-		fetchStats(password, days)
+		fetchStats(password, period)
 			.then((data) => {
 				if (!current) return;
 				writePassword(password);
@@ -337,7 +355,7 @@ const StatsPage = () => {
 		return () => {
 			current = false;
 		};
-	}, [password, days, refresh, signOut]);
+	}, [password, period, refresh, signOut]);
 
 	if (!stats)
 		return (
@@ -363,14 +381,14 @@ const StatsPage = () => {
 			</header>
 			<div className="stats-filters">
 				<div role="group" aria-label="Period">
-					{PERIODS.map((n) => (
+					{PERIODS.map(([id, label]) => (
 						<button
-							key={n}
+							key={id}
 							type="button"
-							aria-pressed={days === n}
-							onClick={() => setDays(n)}
+							aria-pressed={period === id}
+							onClick={() => setPeriod(id)}
 						>
-							Last {n} days
+							{label}
 						</button>
 					))}
 				</div>

@@ -1,19 +1,24 @@
 import "./App.css";
-import { useState } from "react";
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import Leaderboards from "./Leaderboards/Leaderboards";
 import { LeaderboardDrillDown } from "./LeaderboardDrillDown/LeaderboardDrillDown";
 import CreateLeaderboard from "./CreateLeaderboard/CreateLeaderboard";
 import PlayerProfile from "./PlayerProfile/PlayerProfile";
 import TvMode from "./TvMode/TvMode";
 import TournamentPage from "./Tournament/TournamentPage";
+import StatsPage from "./Stats/StatsPage";
 import useTheme from "./useTheme";
+import { STATS_PATH, trackAction, trackPage } from "./analytics";
 
 const App = () => {
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [searchTerm, setSearchTerm] = useState("");
 	const { theme, toggleTheme } = useTheme();
+
+	useEffect(() => trackPage(pathname), [pathname]);
 
 	const handleSearchToggle = () => {
 		setSearchOpen((prev) => {
@@ -39,9 +44,10 @@ const App = () => {
 									placeholder="Search leaderboards..."
 									autoFocus
 									value={searchTerm}
-									onChange={(e) =>
-										setSearchTerm(e.target.value)
-									}
+									onChange={(e) => {
+										if (!searchTerm) trackAction("searched");
+										setSearchTerm(e.target.value);
+									}}
 								/>
 							)}
 							<div className="create-search-container">
@@ -96,6 +102,8 @@ const App = () => {
 				element={<TournamentPage />}
 			/>
 			<Route path="/create-leaderboard" element={<CreateLeaderboard />} />
+			{/* Not linked from anywhere: the owner opens it by address. */}
+			<Route path={STATS_PATH} element={<StatsPage />} />
 		</Routes>
 	);
 };

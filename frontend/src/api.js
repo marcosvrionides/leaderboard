@@ -1,5 +1,7 @@
 // Small wrapper around fetch for the backend API. Throws an Error with a
 // message that's safe to show to users.
+import { trackApiCall } from "./analytics";
+
 const API_URL = process.env.REACT_APP_API_URL;
 
 export const apiUrl = (path) => `${API_URL}${path}`;
@@ -33,6 +35,7 @@ export const apiFetch = async (
 		);
 	}
 
+	if (res.ok) trackApiCall(method, path);
 	if (res.status === 204) return null;
 
 	let data = null;

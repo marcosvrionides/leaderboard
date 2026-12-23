@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { boardPath } from "../paths";
+import { trackAction } from "../analytics";
 import "./CreateLeaderboard.css";
 
 const CreateLeaderboard = () => {
@@ -40,7 +41,10 @@ const CreateLeaderboard = () => {
 					);
 				return res.json();
 			})
-			.then((data) => navigate(boardPath(data.name)))
+			.then((data) => {
+				trackAction("board-created", boardPath(data.name));
+				navigate(boardPath(data.name));
+			})
 			.catch((err) => {
 				console.error(err);
 				setError(err.message);

@@ -26,6 +26,7 @@ test("works out where a visitor came from", () => {
 	const source = (referrer) => sourceOf(referrer, "me.app", "api.me.app");
 	expect(source("https://www.google.com/")).toBe("google.com");
 	expect(source("https://api.me.app/share/Pool")).toBe("share-link");
+	expect(source("https://me.app/share/Pool")).toBe("share-link");
 	expect(source("https://me.app/")).toBeNull();
 	expect(source("")).toBeNull();
 });

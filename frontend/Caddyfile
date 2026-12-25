@@ -1,0 +1,49 @@
+# Railway serves the built site with Caddy, using this file in place of its
+# default (railpack: core/providers/node/Caddyfile.template). The only addition
+# is /share/, which goes to the backend so share links can use this address.
+{
+	admin off
+	persist_config off
+	auto_https off
+
+	log {
+		format json
+	}
+
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+:{$PORT:80} {
+	log {
+		format json
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	encode gzip zstd
+
+	handle /health {
+		respond 200
+	}
+
+	handle /share/* {
+		reverse_proxy {$REACT_APP_API_URL:http://localhost:8080} {
+			header_up Host {http.reverse_proxy.upstream.host}
+			header_up X-Share-Origin https://{host}
+		}
+	}
+
+	handle {
+		root * /app/build
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server {
+			hide .git
+			hide .env*
+		}
+	}
+}

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.hamcrest.Matchers.*;
@@ -102,7 +103,46 @@ class ShareControllerTests {
                 .andExpect(content().string(containsString("Priya leads with 1016 Elo · 1 match · 2 players")))
                 .andExpect(content().string(containsString(
                         "http-equiv=\"refresh\" content=\"0; url=http://localhost:3000/leaderboard/Office%20Pool\"")))
-                .andExpect(content().string(containsString("http://localhost:3000/og-image.png")));
+                .andExpect(content().string(containsString(
+                        "http://localhost:3000/share/Office%20Pool/image.png?v=")));
+    }
+
+    @Test
+    void linksOnTheFrontendsAddressStayThere() throws Exception {
+        when(leaderboards.findById("Pool")).thenReturn(Optional.of(board("Pool")));
+        when(matches.findByLeaderboardName("Pool")).thenReturn(List.of(match("Priya", 3, "Sam", 1)));
+
+        mvc.perform(get("/share/{board}", "Pool").header("X-Share-Origin", "http://localhost:3000"))
+                .andExpect(content().string(containsString("url=http://localhost:3000/leaderboard/Pool\"")));
+        mvc.perform(get("/share/{board}", "Pool").header("X-Share-Origin", "https://evil.example"))
+                .andExpect(content().string(containsString("url=https://scores.example/leaderboard/Pool\"")));
+    }
+
+    @Test
+    void previewPictureIsServedForTheBoard() throws Exception {
+        when(leaderboards.findById("Pool")).thenReturn(Optional.of(board("Pool")));
+        when(matches.findByLeaderboardName("Pool")).thenReturn(List.of(match("Priya", 3, "Sam", 1)));
+
+        mvc.perform(get("/share/{board}/image.png", "Pool"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
+        mvc.perform(get("/share/{board}/image.png", "Nope"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void previewPictureShowsTheBoardsOwnPlayersAndRanking() {
+        Leaderboard board = board("Backgammon");
+        board.setRankBy(RankBy.MATCH_WINS);
+        Match first = match("Theo", 3, "Marcos", 1);
+        Match second = match("Theo", 2, "Marcos", 2);
+        second.setTimestamp(2);
+
+        SharePreview.Card card = SharePreview.card(board, List.of(second, first));
+        assertEquals(List.of(
+                new SharePreview.Row("Theo", 1, "WIN", "WD"),
+                new SharePreview.Row("Marcos", 0, "WINS", "LD")), card.rows());
+        assertNotEquals(card.version(), SharePreview.card(board, List.of(first)).version());
     }
 
     @Test

@@ -2,12 +2,17 @@ import React, { useEffect, useState } from "react";
 import { apiUrl, seg } from "../api";
 import { trackAction } from "../analytics";
 
-// The share link goes through the backend so chat apps can build a preview
-// (board name + leader); people who open it land on the board itself.
+// Chat apps can't read this single-page app, so /share/ is answered by the
+// backend with a preview (board name, leader and a picture of the top three);
+// people who open it land on the board itself. The site's web server passes
+// /share/ on (see frontend/Caddyfile). `npm start` doesn't, so links made
+// there go to the backend directly.
 export const shareLink = (board) =>
-	apiUrl(
-		`/share/${seg(board)}?from=${encodeURIComponent(window.location.origin)}`,
-	);
+	process.env.NODE_ENV === "development"
+		? apiUrl(
+				`/share/${seg(board)}?from=${encodeURIComponent(window.location.origin)}`,
+			)
+		: `${window.location.origin}/share/${seg(board)}`;
 
 const ShareButton = ({ board, text }) => {
 	const [toast, setToast] = useState(null);

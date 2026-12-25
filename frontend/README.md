@@ -17,7 +17,7 @@ This frontend is a React app for a leaderboard service. It connects to the backe
 - Lets board owners rename a player, or merge two names for the same person, from **Manage**.
 - Standings show each player's last five results, a 🔥 streak for 3+ wins in a row, and how many places they've moved since a week ago (▲/▼, or NEW).
 - "Who'd win?": pick any two players to see each one's chance of winning (from Elo), their head-to-head record, and how many points a win would be worth.
-- **Share** button on each board: uses the phone's share sheet or copies a link. The link shows a rich preview in chat apps (board name, current leader, and a preview image) and opens the board.
+- **Share** button on each board: uses the phone's share sheet or copies a link. The link is on the site's own address and shows a rich preview in chat apps (board name, current leader, and a picture of the current top three) and opens the board. In production `Caddyfile` passes `/share/` on to the backend.
 - Seasons: from **Manage**, start a new season to crown the current leader as champion and reset everyone to 1000 Elo. Past seasons (and an all-time view) stay available from the season picker, with a list of past champions.
 - TV display (Manage → TV display, or `/leaderboard/<name>/tv`): full-screen standings and latest results for a screen in the office or pub. Refreshes every 30 seconds, keeps the screen awake where supported, and hides the cursor and controls when idle.
 - Tournaments (Manage → Start a tournament): knockout brackets for any group of players, seeded by Elo or drawn at random, with byes for the top seeds. Record results on the bracket; each game is saved as a normal match, so it counts towards Elo. Results can be undone until the next round is played.

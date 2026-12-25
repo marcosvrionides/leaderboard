@@ -65,13 +65,16 @@ const currentVisit = () => {
 /** Where the visitor came from: a host name, "share-link", or null. */
 export const sourceOf = (referrer, ownHost, apiHost) => {
 	let host;
+	let pathname;
 	try {
-		host = new URL(referrer).host;
+		({ host, pathname } = new URL(referrer));
 	} catch (e) {
 		return null;
 	}
-	// Share links pass through the backend on their way here.
-	if (host === apiHost) return "share-link";
+	// Share links pass through /share/ on their way here (older ones, on the
+	// backend's own address).
+	if (host === apiHost || (host === ownHost && pathname.startsWith("/share/")))
+		return "share-link";
 	return !host || host === ownHost ? null : host.replace(/^www\./, "");
 };
 

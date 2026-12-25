@@ -358,6 +358,26 @@
 	margin-top: 12px;
 }
 
+/* ── Railway costs ── */
+.stats-costs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px 40px;
+	margin: 0 0 20px;
+}
+.stats-costs dt {
+	font-size: 13px;
+	color: var(--text-muted-1);
+}
+.stats-costs dd {
+	margin: 4px 0 0;
+	font-size: 24px;
+	font-weight: 600;
+}
+.stats-costs-note {
+	margin-top: 16px;
+}
+
 @media (max-width: 768px) {
 	.stats-page {
 		padding: 16px 16px 48px;

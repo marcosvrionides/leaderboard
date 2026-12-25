@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import "./Stats.css";
 import { apiFetch } from "../api";
+import RailwayCosts from "./RailwayCosts";
 import TimelineChart from "./TimelineChart";
 import {
 	actionLabel,
@@ -45,12 +46,16 @@ const writePassword = (value) => {
 const encodePassword = (password) =>
 	btoa(String.fromCharCode(...new TextEncoder().encode(password)));
 
+const authorise = (password) => ({
+	headers: { "X-Admin-Password": encodePassword(password) },
+});
+
 const fetchStats = (password, period) =>
 	apiFetch(
 		`/api/admin/stats?period=${period}&timeZone=${encodeURIComponent(
 			Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
 		)}`,
-		{ headers: { "X-Admin-Password": encodePassword(password) } },
+		authorise(password),
 	);
 
 const Login = ({ onLogin, error, busy }) => {
@@ -197,7 +202,7 @@ const Visit = ({ visit }) => {
 	);
 };
 
-const Dashboard = ({ stats }) => {
+const Dashboard = ({ stats, loadCosts }) => {
 	const [showAll, setShowAll] = useState(false);
 	const visits = showAll
 		? stats.recentVisits
@@ -309,6 +314,8 @@ const Dashboard = ({ stats }) => {
 				)}
 			</section>
 
+			<RailwayCosts load={loadCosts} />
+
 			<p className="stats-footnote">
 				A device is one browser: the same person on a phone and a laptop
 				counts as two, and clearing the browser's data makes it new again.
@@ -334,6 +341,11 @@ const StatsPage = () => {
 		setStats(null);
 		setError(null);
 	}, []);
+
+	const loadCosts = useCallback(
+		() => apiFetch("/api/admin/costs", authorise(password)),
+		[password],
+	);
 
 	useEffect(() => {
 		if (!password) return undefined;
@@ -406,7 +418,7 @@ const StatsPage = () => {
 				</div>
 			)}
 			<div className={`stats-body${loading ? " loading" : ""}`}>
-				<Dashboard stats={stats} />
+				<Dashboard stats={stats} loadCosts={loadCosts} />
 			</div>
 		</main>
 	);

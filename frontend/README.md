@@ -23,7 +23,7 @@ This frontend is a React app for a leaderboard service. It connects to the backe
 - Tournaments (Manage → Start a tournament): knockout brackets for any group of players, seeded by Elo or drawn at random, with byes for the top seeds. Record results on the bracket; each game is saved as a normal match, so it counts towards Elo. Results can be undone until the next round is played.
 - A social feed: matches can have photos (up to 6, added with the game or later), comments and emoji reactions. Photos and comments need the board password; anyone viewing can react. Photos are shrunk and stripped of hidden details like GPS location before they're stored.
 - Player profile pages (tap a player in the standings or match history): Elo, peak, win rate, streaks, last-5 form, a rating-over-time chart, head-to-head records against each opponent, and their match history.
-- Usage dashboard for the site's owner at `/stats` (not linked anywhere, and password-protected): devices, visits, time on site, countries, referrers, pages viewed and actions taken. Set `APP_ADMIN_PASSWORD` (12+ characters) on the backend to switch it on. Visits are recorded under a random id per browser; IP addresses aren't stored.
+- Usage dashboard for the site's owner at `/stats` (not linked anywhere, and password-protected): devices, visits, time on site, countries, referrers, pages viewed and actions taken. Set `APP_ADMIN_PASSWORD` (12+ characters) on the backend to switch it on. Visits are recorded under a random id per browser; IP addresses aren't stored. With a Railway project token in `APP_RAILWAY_TOKEN`, it also shows hosting costs.
 - Supports light and dark theme switching.
 
 ## How to run

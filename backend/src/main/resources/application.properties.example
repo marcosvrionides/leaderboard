@@ -12,3 +12,9 @@ app.cors.allowed-origins=http://localhost:3000
 # Password for the usage dashboard at /stats (or set APP_ADMIN_PASSWORD).
 # At least 12 unaccented letters, numbers or symbols; the dashboard is switched off until this is set.
 app.admin.password=
+
+# Shows Railway hosting costs on the dashboard (or set APP_RAILWAY_TOKEN).
+# A project token (Railway project settings > Tokens), not an account one.
+app.railway.token=
+# Day of the month Railway's billing period starts.
+app.railway.billing-day=10

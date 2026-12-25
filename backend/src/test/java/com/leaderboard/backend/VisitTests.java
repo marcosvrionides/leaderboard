@@ -44,7 +44,7 @@ class VisitTests {
 
     private MockMvc mvc(String adminPassword) {
         return MockMvcBuilders.standaloneSetup(new VisitController(new VisitService(visits, events), visits, events,
-                JsonMapper.builder().build(), adminPassword)).setControllerAdvice(new ApiExceptionHandler()).build();
+                JsonMapper.builder().build(), new OwnerAccess(adminPassword))).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
     private static String encode(String password) {

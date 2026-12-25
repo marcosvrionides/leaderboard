@@ -1,6 +1,11 @@
 package com.leaderboard.backend;
 
+import org.springframework.http.HttpStatus;
+
+import java.time.DateTimeException;
 import java.time.DayOfWeek;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
@@ -17,6 +22,21 @@ enum StatsPeriod {
 
     /** Longer periods than this are charted by month rather than by day. */
     private static final int MAX_DAILY_BARS = 92;
+
+    /** Like {@link #parse}, but an unknown name is an error to show the user. */
+    static StatsPeriod require(String value) {
+        return parse(value).orElseThrow(
+                () -> new ApiException(HttpStatus.BAD_REQUEST, "That's not a period the dashboard knows."));
+    }
+
+    /** The named time zone, or UTC if there's no such zone. */
+    static ZoneId zone(String name) {
+        try {
+            return ZoneId.of(name);
+        } catch (DateTimeException e) {
+            return ZoneOffset.UTC;
+        }
+    }
 
     /** Parses names as used in the address, e.g. "past-24-hours". */
     static Optional<StatsPeriod> parse(String value) {

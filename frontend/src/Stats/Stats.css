@@ -359,23 +359,27 @@
 }
 
 /* ── Railway costs ── */
-.stats-costs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 16px 40px;
-	margin: 0 0 20px;
-}
-.stats-costs dt {
-	font-size: 13px;
-	color: var(--text-muted-1);
-}
-.stats-costs dd {
-	margin: 4px 0 0;
-	font-size: 24px;
+.stats-cost-total {
+	margin: 0 0 4px;
+	font-size: 30px;
 	font-weight: 600;
+	line-height: 1.1;
 }
-.stats-costs-note {
+.stats-cost-period {
+	transition: opacity 0.15s;
+}
+.stats-cost-period.loading {
+	opacity: 0.5;
+}
+.stats-cost-period .stats-bars {
 	margin-top: 16px;
+}
+.stats-cost-billing {
+	margin: 20px 0 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--border-subtle);
+	font-size: 14px;
+	line-height: 1.6;
 }
 
 @media (max-width: 768px) {

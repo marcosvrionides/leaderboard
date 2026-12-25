@@ -50,13 +50,16 @@ const authorise = (password) => ({
 	headers: { "X-Admin-Password": encodePassword(password) },
 });
 
-const fetchStats = (password, period) =>
+const forPeriod = (path, password, period) =>
 	apiFetch(
-		`/api/admin/stats?period=${period}&timeZone=${encodeURIComponent(
+		`${path}?period=${period}&timeZone=${encodeURIComponent(
 			Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
 		)}`,
 		authorise(password),
 	);
+
+const fetchStats = (password, period) =>
+	forPeriod("/api/admin/stats", password, period);
 
 const Login = ({ onLogin, error, busy }) => {
 	const [value, setValue] = useState("");
@@ -202,7 +205,7 @@ const Visit = ({ visit }) => {
 	);
 };
 
-const Dashboard = ({ stats, loadCosts }) => {
+const Dashboard = ({ stats, costs }) => {
 	const [showAll, setShowAll] = useState(false);
 	const visits = showAll
 		? stats.recentVisits
@@ -314,7 +317,7 @@ const Dashboard = ({ stats, loadCosts }) => {
 				)}
 			</section>
 
-			<RailwayCosts load={loadCosts} />
+			{costs}
 
 			<p className="stats-footnote">
 				A device is one browser: the same person on a phone and a laptop
@@ -343,7 +346,11 @@ const StatsPage = () => {
 	}, []);
 
 	const loadCosts = useCallback(
-		() => apiFetch("/api/admin/costs", authorise(password)),
+		() => forPeriod("/api/admin/costs", password, period),
+		[password, period],
+	);
+	const loadBillingMonth = useCallback(
+		() => apiFetch("/api/admin/costs/billing-month", authorise(password)),
 		[password],
 	);
 
@@ -418,7 +425,16 @@ const StatsPage = () => {
 				</div>
 			)}
 			<div className={`stats-body${loading ? " loading" : ""}`}>
-				<Dashboard stats={stats} loadCosts={loadCosts} />
+				<Dashboard
+					stats={stats}
+					costs={
+						<RailwayCosts
+							periodLabel={PERIODS.find(([id]) => id === period)[1]}
+							loadPeriod={loadCosts}
+							loadBillingMonth={loadBillingMonth}
+						/>
+					}
+				/>
 			</div>
 		</main>
 	);

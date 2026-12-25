@@ -8,10 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -70,14 +68,8 @@ public class VisitController {
             @RequestParam(defaultValue = "past-month") String period,
             @RequestParam(defaultValue = "UTC") String timeZone) {
         owner.require(password);
-        StatsPeriod chosen = StatsPeriod.parse(period)
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "That's not a period the dashboard knows."));
-        ZoneId zone;
-        try {
-            zone = ZoneId.of(timeZone);
-        } catch (DateTimeException e) {
-            zone = ZoneOffset.UTC;
-        }
+        StatsPeriod chosen = StatsPeriod.require(period);
+        ZoneId zone = StatsPeriod.zone(timeZone);
         ZonedDateTime now = ZonedDateTime.now(zone);
         ZonedDateTime from = chosen.start(now);
         long since = from == null ? 0 : from.toInstant().toEpochMilli();

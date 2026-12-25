@@ -19,8 +19,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * What hosting this site on Railway costs, from Railway's API.
@@ -45,16 +49,62 @@ public class RailwayCosts {
             "NETWORK_TX_GB", 0.05);
     private static final String MEASUREMENTS = "[CPU_USAGE, MEMORY_USAGE_GB, DISK_USAGE_GB, NETWORK_TX_GB]";
 
+    /** Railway keeps usage for this long; anything older comes back as zero. */
+    static final Duration HISTORY = Duration.ofDays(90);
+
     /** Railway limits how often usage can be asked for, and it changes slowly. */
-    private static final Duration KEEP = Duration.ofHours(1);
+    private static final Duration KEEP = Duration.ofMinutes(15);
     private static final Duration KEEP_FAILURE = Duration.ofMinutes(2);
 
-    /** Dollars. projected is for the whole of this billing month. */
-    public record Costs(LocalDate from, LocalDate until, double soFar, double projected, double lastMonth,
-                        List<ServiceCost> services, Instant checkedAt) {
+    /** Dollars. limited: the period began before Railway's history does, so this only counts since then. */
+    public record PeriodCosts(Instant from, boolean limited, double total, List<ServiceCost> services) {
     }
 
     public record ServiceCost(String name, double dollars) {
+    }
+
+    /** Dollars. projected is for the whole of this billing month. */
+    public record BillingMonth(LocalDate from, LocalDate until, double soFar, double projected, double lastMonth) {
+    }
+
+    private interface Loader<T> {
+        T load(Instant now) throws IOException, InterruptedException;
+    }
+
+    /** Remembers one answer. Synchronized, so opening the dashboard twice only asks Railway once. */
+    private class Remembered<T> {
+        private T value;
+        private Object key;
+        private Instant loadedAt;
+        private Instant failedAt;
+
+        /** @param wanted what the answer depends on; a different one is asked for afresh */
+        synchronized T get(Object wanted, Loader<T> loader) {
+            Instant now = clock.instant();
+            if (!wanted.equals(key)) {
+                value = null;
+                failedAt = null;
+                key = wanted;
+            }
+            if (value != null && now.isBefore(loadedAt.plus(KEEP))) {
+                return value;
+            }
+            if (failedAt == null || !now.isBefore(failedAt.plus(KEEP_FAILURE))) {
+                try {
+                    value = loader.load(now);
+                    loadedAt = now;
+                    failedAt = null;
+                    return value;
+                } catch (IOException | RuntimeException e) {
+                    log.warn("Couldn't get costs from Railway: {}", e.getMessage());
+                    failedAt = now;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            throw new ApiException(HttpStatus.BAD_GATEWAY,
+                    "Couldn't get costs from Railway. Try again in a few minutes.");
+        }
     }
 
     private final ObjectMapper json;
@@ -65,8 +115,9 @@ public class RailwayCosts {
     private final Clock clock;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    private Costs latest;
-    private Instant failedAt;
+    private final Map<StatsPeriod, Remembered<PeriodCosts>> periods = new EnumMap<>(StatsPeriod.class);
+    private final ReentrantLock asking = new ReentrantLock(true);
+    private final Remembered<BillingMonth> billingMonth = new Remembered<>();
 
     /** Railway sets RAILWAY_PROJECT_ID itself. billingDay is the day of the month its billing period starts. */
     @Autowired
@@ -83,42 +134,67 @@ public class RailwayCosts {
         this.billingDay = billingDay;
         this.api = api;
         this.clock = clock;
+        for (StatsPeriod period : StatsPeriod.values()) {
+            periods.put(period, new Remembered<>());
+        }
     }
 
-    /** This billing month's costs, or empty if no token is set. Synchronized so only one request asks Railway. */
-    synchronized Optional<Costs> get() {
-        if (token.isEmpty() || projectId.isEmpty()) {
-            return Optional.empty();
-        }
-        Instant now = clock.instant();
-        if (latest != null && now.isBefore(latest.checkedAt().plus(KEEP))) {
-            return Optional.of(latest);
-        }
-        if (failedAt == null || !now.isBefore(failedAt.plus(KEEP_FAILURE))) {
-            try {
-                latest = load(now);
-                failedAt = null;
-                return Optional.of(latest);
-            } catch (IOException | RuntimeException e) {
-                log.warn("Couldn't get costs from Railway: {}", e.getMessage());
-                failedAt = now;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }
-        throw new ApiException(HttpStatus.BAD_GATEWAY, "Couldn't get costs from Railway. Try again in a few minutes.");
+    /** Whether there's a token to ask Railway with. */
+    boolean isSetUp() {
+        return !token.isEmpty() && !projectId.isEmpty();
     }
 
-    private Costs load(Instant now) throws IOException, InterruptedException {
+    PeriodCosts during(StatsPeriod period, ZoneId zone) {
+        // Periods longer than Railway's history all have the same answer, so they share one.
+        StatsPeriod asked = reachesPastHistory(period.start(clock.instant().atZone(zone)), clock.instant())
+                ? StatsPeriod.MAX : period;
+        return periods.get(asked).get(zone, now -> loadPeriod(asked, zone, now));
+    }
+
+    BillingMonth billingMonth() {
+        return billingMonth.get("", this::loadBillingMonth);
+    }
+
+    private static boolean reachesPastHistory(ZonedDateTime start, Instant now) {
+        return start == null || start.toInstant().isBefore(now.minus(HISTORY));
+    }
+
+    private PeriodCosts loadPeriod(StatsPeriod period, ZoneId zone, Instant now) throws IOException, InterruptedException {
+        ZonedDateTime start = period.start(now.atZone(zone));
+        boolean limited = reachesPastHistory(start, now);
+        Instant from = (limited ? now.minus(HISTORY) : start.toInstant()).truncatedTo(ChronoUnit.SECONDS);
+        JsonNode data = ask("""
+                query($project: String!, $from: DateTime!, $now: DateTime!) {
+                  project(id: $project) { services { edges { node { id name } } } }
+                  usage(projectId: $project, startDate: $from, endDate: $now,
+                        groupBy: [SERVICE_ID], measurements: %s) {
+                    measurement value tags { serviceId }
+                  }
+                }""".formatted(MEASUREMENTS),
+                Map.of("project", projectId, "from", from.toString(), "now", now.toString()));
+
+        Map<String, String> names = new HashMap<>();
+        data.path("project").path("services").path("edges").forEach(edge ->
+                names.put(edge.path("node").path("id").asString(""), edge.path("node").path("name").asString("")));
+        Map<String, Double> byService = new HashMap<>();
+        data.path("usage").forEach(row -> byService.merge(
+                names.getOrDefault(row.path("tags").path("serviceId").asString(""), "Other"),
+                dollars(row, "value"), Double::sum));
+        List<ServiceCost> services = byService.entrySet().stream()
+                .map(e -> new ServiceCost(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingDouble(ServiceCost::dollars).reversed())
+                .toList();
+        return new PeriodCosts(from, limited, total(data.path("usage"), "value"), services);
+    }
+
+    private BillingMonth loadBillingMonth(Instant now) throws IOException, InterruptedException {
         LocalDate from = periodStart(now.atZone(ZoneOffset.UTC).toLocalDate());
         LocalDate until = onBillingDay(YearMonth.from(from).plusMonths(1));
         LocalDate before = onBillingDay(YearMonth.from(from).minusMonths(1));
         JsonNode data = ask("""
                 query($project: String!, $before: DateTime!, $from: DateTime!, $now: DateTime!) {
-                  project(id: $project) { services { edges { node { id name } } } }
-                  current: usage(projectId: $project, startDate: $from, endDate: $now,
-                                 groupBy: [SERVICE_ID], measurements: %1$s) {
-                    measurement value tags { serviceId }
+                  current: usage(projectId: $project, startDate: $from, endDate: $now, measurements: %1$s) {
+                    measurement value
                   }
                   previous: usage(projectId: $project, startDate: $before, endDate: $from, measurements: %1$s) {
                     measurement value
@@ -127,22 +203,8 @@ public class RailwayCosts {
                 }""".formatted(MEASUREMENTS),
                 Map.of("project", projectId, "before", before + "T00:00:00Z", "from", from + "T00:00:00Z",
                         "now", now.toString()));
-
-        Map<String, String> names = new HashMap<>();
-        data.path("project").path("services").path("edges").forEach(edge ->
-                names.put(edge.path("node").path("id").asString(""), edge.path("node").path("name").asString("")));
-        Map<String, Double> byService = new HashMap<>();
-        data.path("current").forEach(row -> byService.merge(
-                names.getOrDefault(row.path("tags").path("serviceId").asString(""), "Other"),
-                dollars(row, "value"), Double::sum));
-        List<ServiceCost> services = byService.entrySet().stream()
-                .map(e -> new ServiceCost(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparingDouble(ServiceCost::dollars).reversed())
-                .toList();
-
-        return new Costs(from, until, total(data.path("current"), "value"),
-                total(data.path("estimatedUsage"), "estimatedValue"), total(data.path("previous"), "value"),
-                services, now);
+        return new BillingMonth(from, until, total(data.path("current"), "value"),
+                total(data.path("estimatedUsage"), "estimatedValue"), total(data.path("previous"), "value"));
     }
 
     LocalDate periodStart(LocalDate today) {
@@ -166,15 +228,22 @@ public class RailwayCosts {
         return row.path(field).asDouble(0) * PRICES.getOrDefault(row.path("measurement").asString(""), 0.0);
     }
 
+    /** One at a time: Railway refuses usage queries that overlap, for minutes at a time. */
     private JsonNode ask(String query, Map<String, String> variables) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(api)
-                .timeout(Duration.ofSeconds(30))
+                .timeout(Duration.ofSeconds(45))
                 .header("Content-Type", "application/json")
                 .header("Project-Access-Token", token)
                 .POST(HttpRequest.BodyPublishers.ofString(
                         json.writeValueAsString(Map.of("query", query, "variables", variables))))
                 .build();
-        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response;
+        asking.lockInterruptibly();
+        try {
+            response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        } finally {
+            asking.unlock();
+        }
         if (response.statusCode() != 200) {
             throw new IOException("HTTP " + response.statusCode());
         }
